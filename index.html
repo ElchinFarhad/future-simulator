@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <title>Future Simulator</title>
-<meta name="claude:search" content="A personal life simulator that replays a thousand possible futures for each life path you define, then forecasts what is likely to happen and suggests changes. Fan charts show the spread of outcomes; a quick start, English and Azerbaijani, a field of 1,000 dots shows every simulated life, sortable by fate, with a spin that picks the one that could be yours; you can chat with that future self and hear it speak. Also an optimizer, a cost-of-waiting chart, a life-in-weeks calendar and a live countdown clock. Also called a Monte Carlo life planner or scenario explorer.">
+<meta name="claude:search" content="A personal life simulator that replays a thousand possible futures for each life path you define, then forecasts what is likely to happen and suggests changes. Fan charts show the spread of outcomes; a quick start, English and Azerbaijani, a field of 1,000 dots shows every simulated life, sortable by fate, with a spin that picks the one that could be yours; you can chat with that future self and hear it speak. Also an optimizer, a cost-of-waiting chart, a life-in-weeks calendar and a live countdown clock. Also three games: guess which future wins, live five years one at a time, and a Stoic in-your-control quiz. Also called a Monte Carlo life planner or scenario explorer.">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link href="https://fonts.googleapis.com/css2?family=Spectral:wght@500;600&family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
 <style>
@@ -66,6 +66,7 @@ body.simple .adv{display:none!important}
     <div class="acts">
       <span id="st" class="st">Loading your saved futures…</span>
       <span class="lng" role="group" aria-label="Language"><button data-lang="en">EN</button><button data-lang="az">AZ</button></span>
+      <button id="playbtn">Play</button>
       <button id="qsopen">Quick start</button>
       <button id="view">Show all tools</button>
       <button id="undo" disabled>Undo</button>
@@ -247,6 +248,68 @@ td .dot{margin-right:8px;vertical-align:-1px}
 .orc{margin-top:28px;display:grid;gap:12px;max-width:820px}
 .row2{display:flex;gap:8px;margin-top:16px;flex-wrap:wrap}
 </style>
+<style>
+.gband{background:var(--hero);color:#fff}
+.ghead{display:flex;flex-wrap:wrap;justify-content:space-between;gap:12px 24px;align-items:flex-end;margin-bottom:16px}
+.gsub{margin:6px 0 0;color:#e6e8ff;max-width:62ch}
+.trophies{display:flex;gap:8px;flex-wrap:wrap}
+.trophies span{background:rgba(255,255,255,.14);border-radius:999px;padding:6px 12px;font-size:14px;white-space:nowrap}
+.gtabs{display:grid;grid-template-columns:repeat(auto-fit,minmax(14em,1fr));gap:8px}
+.gtab{background:transparent;color:#fff;border:1px solid rgba(255,255,255,.45);text-align:left;min-height:68px;padding:10px 16px;display:flex;flex-direction:column;justify-content:center;gap:2px}
+.gtab:hover{border-color:#fff}
+.gtab small{font-weight:400;opacity:.85;font-size:13px}
+.gtab.on{background:#fff;color:var(--hero);border-color:#fff}
+.gwrap{position:relative;margin-top:12px}
+.gpanel{background:var(--bg);color:var(--ink);border-radius:16px;padding:clamp(16px,3vw,28px);min-height:440px}
+#gfx{position:absolute;inset:0;width:100%;height:100%;pointer-events:none}
+.gtop{display:flex;justify-content:space-between;align-items:baseline;gap:12px;flex-wrap:wrap;margin-bottom:10px}
+.gtop h3{font-size:clamp(22px,2.6vw,30px)}
+.pill{display:inline-block;background:var(--panel);border-radius:999px;padding:4px 12px;font-size:14px;font-variant-numeric:tabular-nums;font-weight:600;white-space:nowrap}
+.duel{display:grid;grid-template-columns:minmax(0,1fr);gap:14px}
+@media(min-width:720px){.duel{grid-template-columns:minmax(0,1fr) auto minmax(0,1fr)}}
+.vs{align-self:center;justify-self:center;font-family:Spectral,Georgia,serif;font-size:28px;color:var(--mut)}
+.fcard{text-align:left;background:var(--panel);border:2px solid transparent;border-top:8px solid var(--fc);border-radius:14px;padding:14px 16px;display:block;width:100%;transition:transform .15s,border-color .15s;font-weight:400}
+.fcard:hover:not(:disabled){transform:translateY(-3px);border-color:var(--fc)}
+.fcard:disabled{cursor:default;opacity:1}
+.fcard.win{border-color:var(--c2);box-shadow:0 0 0 3px color-mix(in srgb,var(--c2) 30%,transparent)}
+.fcard.lose{opacity:.7}
+.fcard h4{margin:0 0 8px;font-size:18px;font-weight:600}
+.hb{display:grid;grid-template-columns:8.5em minmax(0,1fr) 3.2em;gap:8px;align-items:center;font-size:13px;margin:5px 0}
+.hb .t{display:block;height:8px;background:var(--bg);border-radius:4px;overflow:hidden}
+.hb i{display:block;height:100%;background:var(--fc)}
+.hb b{text-align:right;font-variant-numeric:tabular-nums}
+.score{font-family:Spectral,Georgia,serif;font-size:46px;font-weight:600;line-height:1;margin-top:10px}
+.score small{font-family:Inter,system-ui,sans-serif;font-size:13px;color:var(--mut);font-weight:400;margin-left:8px}
+.verdictg{font-family:Spectral,Georgia,serif;font-size:24px;margin:16px 0 6px}
+.why{color:var(--mut);margin:0 0 14px;max-width:70ch}
+.dl{background:var(--panel);border-radius:14px;padding:16px 18px;margin:0 0 14px;border-left:6px solid var(--c1)}
+.dl p{margin:0 0 12px;font-size:17px}
+.dl .row2{margin-top:0}
+.lrgrid{display:grid;grid-template-columns:minmax(0,1fr);gap:24px}
+@media(min-width:860px){.lrgrid{grid-template-columns:minmax(0,1fr) minmax(0,1.1fr)}}
+.stat{display:grid;grid-template-columns:8.5em minmax(0,1fr) 5.6em;gap:8px;align-items:center;font-size:14px;margin:7px 0}
+.stat .t{height:12px;background:var(--panel);border-radius:6px;overflow:hidden}
+.stat .t i{display:block;height:100%;background:var(--c0);transition:width .6s}
+.stat b{text-align:right;font-variant-numeric:tabular-nums;white-space:nowrap}
+.up{color:var(--c2)}.dn{color:var(--c1)}
+.budget{font-size:14px;margin:10px 0}
+.budget.over{color:var(--c1);font-weight:600}
+.stoic{display:grid;place-items:center;text-align:center;min-height:340px;gap:18px}
+.stoic .stmt{font-family:Spectral,Georgia,serif;font-size:clamp(24px,3.4vw,36px);line-height:1.2;max-width:24ch;margin:0}
+.stoic .row2{justify-content:center}
+.stoic .fb{min-height:3em;color:var(--mut);max-width:52ch;margin:0}
+.stoic .fb.ok{color:var(--c2)}.stoic .fb.no{color:var(--c1)}
+.big2{min-height:56px;font-size:17px;padding:0 24px;border-radius:14px}
+.badge{display:inline-block;background:var(--hero);color:#fff;border-radius:999px;padding:6px 14px;font-weight:600;font-family:Inter,system-ui,sans-serif;font-size:15px}
+</style>
+<section class="band gband" id="games">
+  <div class="wrap">
+    <div class="ghead"><div><h2 id="gh">Play your future</h2><p class="gsub" id="gsub"></p></div><div class="trophies" id="troph"></div></div>
+    <div class="gtabs" role="tablist" id="gtabs"></div>
+    <div class="gwrap"><div class="gpanel" id="gpanel" aria-live="polite"></div><canvas id="gfx" aria-hidden="true"></canvas></div>
+  </div>
+</section>
+
 <section class="band alt" id="forecast">
   <div class="wrap">
     <h2 id="fh">The forecast</h2>
@@ -550,7 +613,7 @@ const GOOD=/Landed|Signed|Hired|Product found|Promotion|referral|milestone/i;
 const BAD=/Burnout|Laid|crash|setback|expense|without|back to/i;
 const hoursOf=s=>s.learn+s.side+s.people+s.train*1.5+(USES_APPS[s.path]?s.apps*.5:0);
 
-const DEF=()=>({v:2,sel:'b',H:5,metric:'life',seed:7,birth:null,budget:25,
+const DEF=()=>({v:2,sel:'b',H:5,metric:'life',seed:7,birth:null,budget:25,games:{streak:0,life:0,stoic:0},
  start:{career:60,skill:40,health:65,bonds:65,meaning:55,runway:6},
  today:{learn:1,train:1,side:0,people:5,save:15,invest:30},
  w:{career:1.5,skill:1,health:2,bonds:2,meaning:2,money:1.5},
@@ -579,6 +642,34 @@ function rng(seed){let a=seed>>>0;return()=>{a=a+0x6D2B79F5|0;let t=Math.imul(a^
 const cl=v=>v<0?0:v>100?100:v;
 function lifeOf(s){const w=S.w;let t=0,ws=0;for(const k of ['career','skill','health','bonds','meaning']){t+=w[k]*s[k];ws+=w[k]}t+=w.money*Math.min(100,s.runway/24*100);ws+=w.money;return ws?t/ws:0}
 const todaySc=()=>({...S.today,path:'stay',apps:0,abroad:false,id:'_t',name:'Carrying on as today',c:3});
+function stepYear(s,cur,r,g,extra){
+ const P=PATHS[cur.path],ev=[];let crash=false,boost=!!(extra&&extra.boost),won=false,burned=false;
+ if(cur.abroad&&!s.moved){s.moved=true;s.bonds-=8;s.meaning+=3;ev.push('Moved abroad')}
+ for(const e of S.ev){if(r()<e.p/100){for(const k of DIMS)s[k]+=+(e.fx[k]||0);
+  if(e.sp==='job'&&s.landed){s.landed=false;ev.push(e.name+', back to the start')}else ev.push(e.name);
+  if(e.sp==='crash')crash=true;if(e.sp==='boost')boost=true}}
+ if(!s.landed&&P.land){let p;if(cur.path==='product')p=P.land(s,cur);else{const q=P.land(s,cur);p=cur.apps>0?1-Math.pow(1-q,cur.apps*48):0}
+  if(boost)p*=2;if(cur.abroad)p*=1.25;if(r()<Math.min(.95,p)){s.landed=true;won=true;ev.push(P.won)}}
+ const ph=s.landed&&P.post?P.post:P.pre;
+ const load=40+cur.learn+cur.side+ph.stress*10;
+ const gain=cur.learn*1.5*(P.boost||1)+cur.side*.25;
+ s.skill+=gain*(1-s.skill/115)-2.5+g()*2.5;
+ s.health+=(cur.train-2)*2.5-Math.max(0,load-50)*.35-.8+g()*3;
+ s.bonds+=(cur.people-6)*1.1-Math.max(0,load-52)*.25+g()*3;
+ s.career+=ph.car+(s.skill-50)*.05+g()*2.5;
+ s.meaning+=ph.mean+Math.min(cur.side,10)*.25+cur.learn*.1+(s.health-60)*.03+(s.bonds-60)*.03+g()*3;
+ const pb=Math.min(.6,.01+Math.max(0,load-55)*.015+Math.max(0,50-s.health)*.006+ph.stress*.04);
+ if(r()<pb){s.health-=18;s.meaning-=8;s.bonds-=5;s.career-=3;burned=true;ev.push('Burnout')}
+ let m=ph.save;if(ph.ln)m=Math.exp(g()*.6)*ph.save;m*=1+g()*(ph.vol||0);
+ if(ph.gap&&r()<ph.gap){m*=.7;ev.push('Months without a contract')}
+ if(cur.abroad)m/=1.15;
+ const ef=(1-Math.min(.9,cur.save/100))*(1+Math.max(0,m-1)*.5);
+ const ret=crash?-.3:.06+g()*.15;
+ s.runway=Math.max(0,s.runway*(1+cur.invest/100*ret)+12*(m-ef)/ef);
+ if(s.runway<1){s.health-=2;s.meaning-=2}
+ for(const k of ['career','skill','health','bonds','meaning'])s[k]=cl(s[k]);
+ return{ev,won,burned};
+}
 function simulate(sc,n,keep,delay=0){
  const H=S.H,st=S.start,base=todaySc();
  const vals=METRICS.map(()=>new Float32Array((H+1)*n));
@@ -587,37 +678,13 @@ function simulate(sc,n,keep,delay=0){
  for(let i=0;i<n;i++){
   const r=rng(S.seed*100003+i*7919+1);
   const g=()=>{let u=r()||1e-9;return Math.sqrt(-2*Math.log(u))*Math.cos(2*Math.PI*r())};
-  const s={career:st.career,skill:st.skill,health:st.health,bonds:st.bonds,meaning:st.meaning,runway:st.runway,landed:false};
-  let burns=0,moved=false;const log=keep?[]:null;
+  const s={career:st.career,skill:st.skill,health:st.health,bonds:st.bonds,meaning:st.meaning,runway:st.runway,landed:false,moved:false};
+  let burns=0;const log=keep?[]:null;
   const rec=y=>{vals[0][y*n+i]=lifeOf(s);for(let k=0;k<6;k++)vals[k+1][y*n+i]=s[DIMS[k]]};
   rec(0);
   for(let y=1;y<=H;y++){
-   const cur=y<=delay?base:sc,P=PATHS[cur.path];
-   const ev=[];let crash=false,boost=false;
-   if(cur.abroad&&!moved){moved=true;s.bonds-=8;s.meaning+=3;ev.push('Moved abroad')}
-   for(const e of S.ev){if(r()<e.p/100){for(const k of DIMS)s[k]+=+(e.fx[k]||0);
-    if(e.sp==='job'&&s.landed){s.landed=false;ev.push(e.name+', back to the start')}else ev.push(e.name);
-    if(e.sp==='crash')crash=true;if(e.sp==='boost')boost=true}}
-   if(!s.landed&&P.land){let p;if(cur.path==='product')p=P.land(s,cur);else{const q=P.land(s,cur);p=cur.apps>0?1-Math.pow(1-q,cur.apps*48):0}
-    if(boost)p*=2;if(cur.abroad)p*=1.25;if(r()<Math.min(.95,p)){s.landed=true;if(!landY[i])landY[i]=y;ev.push(P.won)}}
-   const ph=s.landed&&P.post?P.post:P.pre;
-   const load=40+cur.learn+cur.side+ph.stress*10;
-   const gain=cur.learn*1.5*(P.boost||1)+cur.side*.25;
-   s.skill+=gain*(1-s.skill/115)-2.5+g()*2.5;
-   s.health+=(cur.train-2)*2.5-Math.max(0,load-50)*.35-.8+g()*3;
-   s.bonds+=(cur.people-6)*1.1-Math.max(0,load-52)*.25+g()*3;
-   s.career+=ph.car+(s.skill-50)*.05+g()*2.5;
-   s.meaning+=ph.mean+Math.min(cur.side,10)*.25+cur.learn*.1+(s.health-60)*.03+(s.bonds-60)*.03+g()*3;
-   const pb=Math.min(.6,.01+Math.max(0,load-55)*.015+Math.max(0,50-s.health)*.006+ph.stress*.04);
-   if(r()<pb){s.health-=18;s.meaning-=8;s.bonds-=5;s.career-=3;burns++;burnY[y]++;ev.push('Burnout')}
-   let m=ph.save;if(ph.ln)m=Math.exp(g()*.6)*ph.save;m*=1+g()*(ph.vol||0);
-   if(ph.gap&&r()<ph.gap){m*=.7;ev.push('Months without a contract')}
-   if(cur.abroad)m/=1.15;
-   const ef=(1-Math.min(.9,cur.save/100))*(1+Math.max(0,m-1)*.5);
-   const ret=crash?-.3:.06+g()*.15;
-   s.runway=Math.max(0,s.runway*(1+cur.invest/100*ret)+12*(m-ef)/ef);
-   if(s.runway<1){s.health-=2;s.meaning-=2}
-   for(const k of ['career','skill','health','bonds','meaning'])s[k]=cl(s[k]);
+   const cur=y<=delay?base:sc,o=stepYear(s,cur,r,g),ev=o.ev;
+   if(o.won&&!landY[i])landY[i]=y;if(o.burned){burns++;burnY[y]++}
    rec(y);if(keep)log.push(ev);
   }
   if(s.landed)land++;if(burns)burn++;if(s.runway>=24)rich++;if(vals[0][H*n+i]>life0)better++;
@@ -919,7 +986,7 @@ $('#opt').addEventListener('click',e=>{
 $('#undo').addEventListener('click',()=>{if(!undoStack.length)return;S=norm(JSON.parse(undoStack.pop()));last=JSON.stringify(S);$('#undo').disabled=!undoStack.length;resetOut();renderAll();save()});
 $('#reroll').addEventListener('click',()=>{S.seed=(S.seed*48271+11)%2147483647;randIdx=null;if(arch==='rand')arch=2;BEST=null;optTok++;runAll();commit()});
 let rs;$('#reset').addEventListener('click',e=>{const b=e.currentTarget;if(!rs){b.textContent='Confirm reset';rs=setTimeout(()=>{b.textContent='Reset';rs=null},4000);return}
- clearTimeout(rs);rs=null;b.textContent='Reset';const by=S.birth;S=DEF();S.birth=by;arch=2;resetOut();renderAll();commit()});
+ clearTimeout(rs);rs=null;b.textContent='Reset';const by=S.birth,gm=S.games;S=DEF();S.birth=by;S.games=gm;arch=2;resetOut();renderAll();commit()});
 const ro=new ResizeObserver(()=>drawChart());ro.observe($('#chart'));
 const ro2=new ResizeObserver(()=>drawCal());ro2.observe($('#cal').parentElement);
 
@@ -1165,7 +1232,164 @@ function confetti(){
   for(const p of P){p.vy+=.22;p.x+=p.vx;p.y+=p.vy;p.r+=.2;ctx.save();ctx.translate(p.x,p.y);ctx.rotate(p.r);ctx.globalAlpha=Math.max(0,1-t/1500);ctx.fillStyle=p.c;ctx.fillRect(-p.s/2,-p.s/4,p.s,p.s/2);ctx.restore()}
   if(t<1500)requestAnimationFrame(f);else ctx.clearRect(0,0,W,H)};requestAnimationFrame(f)}
 
-function renderAll(){renderTabs();renderCtrl();renderSettings();runAll();tick();renderChrome()}
+/* ---------- games ---------- */
+const GH=()=>S.games||(S.games={streak:0,life:0,stoic:0});
+function gameSave(){save();renderTrophies()}
+let GTAB='a',GA=null,GB=null,GC=null,GB_PATH=null;
+function burst(cv,ox,oy){
+ if(RM||!cv)return;const W=cv.clientWidth,H=cv.clientHeight;if(!W||!H)return;const dpr=window.devicePixelRatio||1;
+ cv.width=W*dpr;cv.height=H*dpr;const ctx=cv.getContext('2d');ctx.setTransform(dpr,0,0,dpr,0,0);
+ const cols=[0,1,2,3,4].map(k=>`rgb(${rgbOf('var(--c'+k+')').join(',')})`),P=[];
+ for(let i=0;i<130;i++){const a=Math.random()*6.283,v=2+Math.random()*8;P.push({x:ox,y:oy,vx:Math.cos(a)*v,vy:Math.sin(a)*v-5,c:cols[i%5],s:5+Math.random()*5,r:Math.random()*6})}
+ const t0=performance.now();const f=now=>{const t=now-t0;ctx.clearRect(0,0,W,H);
+  for(const p of P){p.vy+=.25;p.x+=p.vx;p.y+=p.vy;p.r+=.2;ctx.save();ctx.translate(p.x,p.y);ctx.rotate(p.r);ctx.globalAlpha=Math.max(0,1-t/1600);ctx.fillStyle=p.c;ctx.fillRect(-p.s/2,-p.s/4,p.s,p.s/2);ctx.restore()}
+  if(t<1600)requestAnimationFrame(f);else ctx.clearRect(0,0,W,H)};requestAnimationFrame(f)}
+const gConfetti=()=>{const cv=$('#gfx');burst(cv,cv.clientWidth/2,cv.clientHeight/3)};
+function renderTrophies(){const g=GH();$('#troph').innerHTML=`<span>${L('Best streak','Ən uzun seriya')}: <b>${g.streak||0}</b></span><span>${L('Best life','Ən yaxşı həyat')}: <b>${g.life?Math.round(g.life):'—'}</b></span><span>${L('Stoic score','Stoik xal')}: <b>${g.stoic||0}/10</b></span>`}
+function renderGamesShell(){
+ $('#gh').textContent=L('Play your future','Gələcəyini oyna');$('#playbtn').textContent=L('Play','Oyna');
+ $('#gsub').textContent=L('Three games built on the same engine as your 1,000 lives. Every round shows you something true about how futures are made.','1000 həyatınla eyni mühərrik üzərində qurulmuş üç oyun. Hər raund gələcəklərin necə qurulduğu haqqında doğru bir şey göstərir.');
+ const T=[['a',L('Which future wins?','Hansı gələcək qalib gəlir?'),L('Guess the better life. Build a streak.','Daha yaxşı həyatı tap. Seriya qur.')],['b',L('Live it year by year','İl-il yaşa'),L('Five years, your choices, real luck.','Beş il, sənin seçimlərin, real bəxt.')],['c',L('In your control?','Sənin nəzarətindədirmi?'),L('The Stoic test: ten quick calls.','Stoik test: on sürətli qərar.')]];
+ $('#gtabs').innerHTML=T.map(([k,a,b])=>`<button class="gtab${k===GTAB?' on':''}" data-g="${k}" role="tab" aria-selected="${k===GTAB}"><b>${a}</b><small>${b}</small></button>`).join('');
+ renderTrophies()}
+function renderGamesView(){renderGamesShell();if(GTAB==='a'){if(GA)aRender();else{$('#gpanel').innerHTML=`<p class="why">${L('Setting up the first duel…','İlk duel hazırlanır…')}</p>`;setTimeout(aNew,600)}}else if(GTAB==='b')bRender();else if(GC)cRender();else cStart()}
+function openGame(k){GTAB=k;renderGamesShell();if(k==='a'){if(GA)aRender();else aNew()}else if(k==='b')bRender();else cStart()}
+$('#gtabs').addEventListener('click',e=>{const b=e.target.closest('.gtab');if(b)openGame(b.dataset.g)});
+$('#playbtn').addEventListener('click',()=>$('#games').scrollIntoView({behavior:RM?'auto':'smooth',block:'start'}));
+
+/* game A: which future wins */
+const HMAX={learn:15,train:6,side:20,people:20,save:50,invest:100,apps:20};
+function randPlan(){const ks=Object.keys(PATHS),path=ks[Math.floor(Math.random()*ks.length)],ri=(a,b)=>a+Math.floor(Math.random()*(b-a+1));
+ return{path,learn:ri(0,12),train:ri(0,5),side:ri(0,14),people:ri(2,14),save:ri(5,40),invest:ri(0,10)*10,apps:USES_APPS[path]?ri(1,12):0,abroad:false}}
+function planBars(p){const lab=Object.fromEntries(LEV.map(l=>[l[0],l[1]]));
+ return['learn','train','side','people','save','invest'].concat(USES_APPS[p.path]?['apps']:[]).map(k=>`<div class="hb"><span>${tr(lab[k])}</span><span class="t"><i style="width:${p[k]/HMAX[k]*100}%"></i></span><b>${p[k]}${k==='save'||k==='invest'?'%':''}</b></div>`).join('')}
+function aNew(){
+ const st=GA?GA.streak:0,min=st<3?6:st<6?3:1.2;let a,b,ra,rb;
+ for(let t=0;t<30;t++){a=randPlan();b=randPlan();ra=simulate(a,300,false);rb=simulate(b,300,false);const d=Math.abs(ra.med-rb.med);if(d>=min&&d<min*4)break}
+ GA={a,b,ra,rb,streak:st,done:false};if(GTAB==='a')aRender()}
+function aRender(){
+ const{a,b,ra,rb,done,pick}=GA,Y=BASE+S.H,win=ra.med>=rb.med?'a':'b';
+ const card=(k,p,r,c)=>`<button class="fcard${done?(k===win?' win':' lose'):''}" data-pick="${k}" style="--fc:var(--c${c})"${done?' disabled':''}><h4>${esc(tr(PATHS[p.path].n))}</h4>${planBars(p)}${done?`<div class="score">${Math.round(r.med)}<small>${L('median life score','median həyat xalı')}</small></div><p class="note">${L('Burnout','Tükənmə')} ${pct(r.pBurn)}${r.pLand!=null?` · ${L('breakthrough','uğur')} ${pct(r.pLand)}`:''}</p>`:''}</button>`;
+ let res='';
+ if(done){const ok=pick===win,W=win==='a'?ra:rb,Lo=win==='a'?rb:ra,wn=win==='a'?L('The left plan','Sol plan'):L('The right plan','Sağ plan');let why;
+  if(Lo.pBurn-W.pBurn>.08)why=L(`${wn} burns out far less: in ${pct(W.pBurn)} of lives, against ${pct(Lo.pBurn)}.`,`${wn} daha az tükənir: həyatların ${pct(W.pBurn)} hissəsində, qarşı tərəfdə isə ${pct(Lo.pBurn)}.`);
+  else if((W.pLand||0)-(Lo.pLand||0)>.12)why=L(`${wn} breaks through more often: ${pct(W.pLand)} against ${pct(Lo.pLand||0)}.`,`${wn} daha tez-tez uğur qazanır: ${pct(W.pLand)}, qarşı tərəfdə isə ${pct(Lo.pLand||0)}.`);
+  else why=L('The gap comes from small habits adding up year after year: health, people and savings.','Fərq ildən-ilə toplanan kiçik vərdişlərdən gəlir: sağlamlıq, insanlar və qənaət.');
+  res=`<p class="verdictg">${ok?L(`Right! Streak: ${GA.streak}.`,`Düz tapdın! Seriya: ${GA.streak}.`):L('Not this time. Your streak resets.','Bu dəfə yox. Seriya sıfırlandı.')}</p><p class="why">${esc(why)}</p><button class="dk big2" id="aNext">${L('Next duel','Növbəti duel')}</button>`}
+ $('#gpanel').innerHTML=`<div class="gtop"><h3>${L(`Which future wins in ${Y}?`,`${Y} ilində hansı gələcək qalib gəlir?`)}</h3><span class="pill">${L('Streak','Seriya')} ${GA.streak}</span></div><p class="why">${L('Same you, same luck, two different weekly plans. Tap the one that ends with the higher median life score. It gets harder as your streak grows.','Eyni sən, eyni bəxt, iki fərqli həftəlik plan. Daha yüksək median həyat xalı ilə bitəni seç. Seriya artdıqca çətinləşir.')}</p><div class="duel">${card('a',a,ra,0)}<div class="vs">vs</div>${card('b',b,rb,1)}</div><div>${res}</div>`}
+function aPick(k){if(!GA||GA.done)return;const win=GA.ra.med>=GA.rb.med?'a':'b';GA.done=true;GA.pick=k;
+ if(k===win){GA.streak++;const g=GH();if(GA.streak>(g.streak||0)){g.streak=GA.streak;gameSave()}if(GA.streak%5===0)gConfetti()}else GA.streak=0;aRender()}
+
+/* game B: live it year by year */
+const LR_Y=5;
+const DILEMMAS=[
+ {en:'A recruiter offers a remote interview next week. It clashes with a deadline at work.',az:'Rekruter gələn həftə uzaqdan müsahibə təklif edir. Bu, işdəki son tarixlə üst-üstə düşür.',a:['Take the interview','Müsahibəyə get',{career:2,health:-2,boost:1}],b:['Keep the deadline','Son tarixə sadiq qal',{career:1,meaning:-1}]},
+ {en:"A close friend's wedding abroad would cost two months of savings.",az:'Yaxın dostunun xaricdəki toyu iki aylıq qənaətinə başa gələr.',a:['Go','Get',{bonds:8,meaning:4,runway:-2}],b:['Send a gift','Hədiyyə göndər',{bonds:-4}]},
+ {en:'Your manager offers you a team lead role with longer hours.',az:'Menecerin daha uzun iş saatları olan komanda rəhbəri vəzifəsi təklif edir.',a:['Accept','Qəbul et',{career:7,health:-4,bonds:-2}],b:['Decline politely','Nəzakətlə imtina et',{meaning:1}]},
+ {en:'A one-month evening course on AI agents opens. It costs money and sleep.',az:'Süni intellekt agentləri üzrə bir aylıq axşam kursu açılır. Pula və yuxuya başa gəlir.',a:['Enroll','Yazıl',{skill:7,health:-2,runway:-.5}],b:['Not now','İndi yox',{}]},
+ {en:'Markets drop 20%. Your investments are deep in the red.',az:'Bazarlar 20% düşür. İnvestisiyaların dərin mənfidədir.',a:['Sell to stop the pain','Ağrını dayandırmaq üçün sat',{runway:-1.5,meaning:-2}],b:['Hold. Markets are not in your control.','Saxla. Bazar sənin nəzarətində deyil.',{meaning:2}]},
+ {en:'Long coding days leave you with back pain.',az:'Uzun kod günləri bel ağrısı yaradır.',a:['Physio and a standing desk','Fizioterapiya və ayaqüstü masa',{health:8,runway:-1}],b:['Ignore it','Fikir vermə',{health:-6}]},
+ {en:'Your partner wants a real holiday. No laptop.',az:'Həyat yoldaşın əsl tətil istəyir. Noutbuksuz.',a:['Go, laptop stays home','Get, noutbuk evdə qalsın',{bonds:8,health:4,runway:-1.5}],b:['Work through it','İşləməyə davam et',{career:2,bonds:-8}]},
+ {en:'A stranger emails: they would pay for a feature in your side project.',az:'Tanımadığın biri yazır: yan layihəndəki bir funksiya üçün pul ödəyər.',a:['Build it this weekend','Bu həftəsonu qur',{meaning:5,skill:2,bonds:-2,boost:1}],b:['Rest instead','Əvəzində dincəl',{health:2}]},
+ {en:'A burned-out colleague asks you for help on their project.',az:'Tükənmiş bir həmkarın layihəsində kömək istəyir.',a:['Help','Kömək et',{bonds:4,meaning:3,health:-1}],b:['Protect your time','Vaxtını qoru',{health:1}]},
+ {en:'You could read two pages every night instead of scrolling.',az:'Hər gecə telefonda vaxt keçirmək əvəzinə iki səhifə oxuya bilərsən.',a:['Start tonight','Bu gecədən başla',{meaning:3,skill:1,health:1}],b:['Maybe later','Bəlkə sonra',{meaning:-1}]},
+ {en:'A conference in Berlin wants you as a speaker. Unpaid, but visible.',az:'Berlində bir konfrans səni məruzəçi kimi istəyir. Ödənişsiz, amma görünən.',a:['Say yes','Razılaş',{career:5,skill:2,runway:-.7,boost:1}],b:['Skip it','Getmə',{health:1}]},
+ {en:'Your landlord raises the rent by 15%.',az:'Ev sahibi kirayəni 15% artırır.',a:['Move somewhere cheaper','Daha ucuz yerə köç',{runway:1.5,bonds:-3,health:-2}],b:['Pay and stay','Ödə və qal',{runway:-1.5}]},
+];
+const GBH=a=>a.learn+a.side+a.people+a.train*1.5+a.apps*.5;
+function fxText(fx){const p=DIMS.filter(k=>fx[k]).map(k=>`${fx[k]>0?'+':'−'}${Math.abs(fx[k])} ${tr(DN[k])}`);if(fx.boost)p.push(L('better odds of a breakthrough','uğur şansı artır'));return p.length?p.join(', '):L('nothing changes','heç nə dəyişmir')}
+function bNew(path){const st=S.start,r=rng(Math.floor(Math.random()*1e9));
+ GB={path,y:0,r,g:()=>{let u=r()||1e-9;return Math.sqrt(-2*Math.log(u))*Math.cos(2*Math.PI*r())},
+  s:{career:st.career,skill:st.skill,health:st.health,bonds:st.bonds,meaning:st.meaning,runway:st.runway,landed:false,moved:false},
+  alloc:{learn:3,train:2,side:path==='product'?6:0,people:6,apps:USES_APPS[path]?4:0,save:15},sum:{learn:0,train:0,side:0,people:0,apps:0,save:0},
+  used:new Set(),log:[],last:null,burned:false,won:false,boost:false,start:lifeOf(st)};bDraw()}
+function bDraw(){let k;do{k=Math.floor(Math.random()*DILEMMAS.length)}while(GB.used.has(k)&&GB.used.size<DILEMMAS.length);GB.used.add(k);GB.dl=DILEMMAS[k];GB.ch=null;GB.dlText='';bRender()}
+function bChoose(k){if(GB.ch)return;const o=GB.dl[k],fx=o[2];GB.ch=k;for(const d of DIMS)if(fx[d])GB.s[d]+=fx[d];
+ for(const d of ['career','skill','health','bonds','meaning'])GB.s[d]=cl(GB.s[d]);GB.s.runway=Math.max(0,GB.s.runway);if(fx.boost)GB.boost=true;GB.dlText=L(o[0],o[1]);bRender()}
+function bBudget(){const h=GBH(GB.alloc),el=$('#gbud'),over=h>S.budget;if(!el)return;
+ el.textContent=L(`Uses ${Math.round(h)} of your ${S.budget} free hours a week`,`Həftəlik ${S.budget} boş saatından ${Math.round(h)} saat istifadə edir`)+(over?L(': too much.',': çoxdur.'):'.');
+ el.classList.toggle('over',over);$('#bLive').disabled=over||!GB.ch}
+function bLive(){const A=GB.alloc;if(!GB.ch||GBH(A)>S.budget)return;
+ const cur={path:GB.path,learn:A.learn,train:A.train,side:A.side,people:A.people,apps:A.apps,save:A.save,invest:60,abroad:false};
+ const before={...GB.s},o=stepYear(GB.s,cur,GB.r,GB.g,{boost:GB.boost});GB.boost=false;GB.y++;
+ if(o.won)GB.won=true;if(o.burned)GB.burned=true;for(const k in GB.sum)GB.sum[k]+=A[k];
+ GB.last={ev:o.ev,before};GB.log.push({y:BASE+GB.y,ev:o.ev,dl:GB.dlText,life:lifeOf(GB.s)});
+ if(GB.y>=LR_Y)bFinish();else bDraw()}
+function bFinish(){
+ const h0=S.H;S.H=LR_Y;const n=400,cut=r=>Array.from(r.vals[0].slice(LR_Y*n,(LR_Y+1)*n));
+ const avg={path:GB.path,abroad:false,invest:60};for(const k in GB.sum)avg[k]=Math.round(GB.sum[k]/LR_Y);
+ let fb,fs;try{fb=cut(simulate(todaySc(),n,false));fs=cut(simulate(avg,n,false))}finally{S.H=h0}
+ const Lf=lifeOf(GB.s);GB.final={L:Lf,beatBase:fb.filter(v=>v<Lf).length/n,beatSame:fs.filter(v=>v<Lf).length/n,avg};
+ const g=GH();GB.record=Lf>(g.life||0);if(GB.record){g.life=Lf;gameSave()}bRender();if(GB.final.beatSame>=.75||GB.record)gConfetti()}
+function badge(){const f=GB.final,up=f.L-GB.start;
+ if(!GB.burned&&f.L>=70)return[L('Stoic sage','Stoik müdrik'),L('No burnout and a life score of 70 or more.','Tükənmə olmadı və həyat xalı 70 və ya daha çoxdur.')];
+ if(GB.won&&!GB.burned)return[L('Clean breakthrough','Təmiz uğur'),L('You broke through without burning out.','Tükənmədən uğur qazandın.')];
+ if(GB.burned&&up>0)return[L('Phoenix','Feniks'),L('You burned out and still ended higher than you started.','Tükəndin, amma yenə də başladığından yüksəkdə bitirdin.')];
+ if(up<0)return[L('Lesson learned','Dərs alındı'),L('You ended below where you started. Try a lighter load.','Başladığından aşağıda bitirdin. Daha yüngül yüklə yoxla.')];
+ return[L('Steady climber','Sabit yüksəliş'),L('Slow, real progress.','Yavaş, amma real irəliləyiş.')]}
+function statRows(){const prev=GB.last?GB.last.before:null;return DIMS.map(k=>{const v=GB.s[k],mx=k==='runway'?36:100,d=prev?v-prev[k]:0;
+ return`<div class="stat"><span>${tr(DN[k])}</span><span class="t"><i style="width:${Math.min(100,v/mx*100)}%"></i></span><b>${k==='runway'?v.toFixed(0)+L(' mo',' ay'):Math.round(v)}${prev&&Math.abs(d)>=.5?` <span class="${d>0?'up':'dn'}">${d>0?'+':'−'}${Math.abs(d).toFixed(0)}</span>`:''}</b></div>`}).join('')}
+function bRender(){
+ if(GTAB!=='b')return;const P=$('#gpanel');
+ if(!GB){GB_PATH=GB_PATH||selSc().path;
+  P.innerHTML=`<div class="gtop"><h3>${L('Live five years, one at a time','Beş ili, bir-bir yaşa')}</h3></div><p class="why">${L(`Each year you face one real dilemma, then split your ${S.budget} free hours a week. The same engine as your 1,000 lives decides what luck brings. At the end you see how many simulated lives you beat.`,`Hər il bir real dilemma ilə üzləşirsən, sonra həftəlik ${S.budget} boş saatını bölürsən. 1000 həyatınla eyni mühərrik bəxtin nə gətirəcəyinə qərar verir. Sonda neçə simulyasiya olunmuş həyatı keçdiyini görürsən.`)}</p><div class="pcards">${Object.keys(PATHS).map(k=>`<button class="pc${k===GB_PATH?' on':''}" data-bp="${k}" style="--pc:var(--c${PCOL[k]})"><b>${L(FUN[k][0],FUN[k][1])}</b><span>${tr(PATHS[k].n)}</span></button>`).join('')}</div><div class="row2"><button class="dk big2" id="bStart">${L('Start the game','Oyuna başla')}</button></div>`;return}
+ if(GB.final){const f=GB.final,[bn,bd]=badge();
+  P.innerHTML=`<div class="lrgrid"><div><div class="gtop"><h3>${L(`Your ${BASE+LR_Y}`,`Sənin ${BASE+LR_Y} ilin`)}</h3>${GB.record?`<span class="badge">${L('New best','Yeni rekord')}</span>`:''}</div>
+  <div class="score">${Math.round(f.L)}<small>${L(`life score, from ${Math.round(GB.start)}`,`həyat xalı, başlanğıc ${Math.round(GB.start)}`)}</small></div>
+  <p class="verdictg"><span class="badge">${esc(bn)}</span></p><p class="why">${esc(bd)}</p>
+  <p>${L(`You beat <b>${pct(f.beatBase)}</b> of 1,000 lives that carry on as today, and <b>${pct(f.beatSame)}</b> of 1,000 lives that kept your average week without making any choices.`,`Bugünkü kimi davam edən 1000 həyatın <b>${pct(f.beatBase)}</b> hissəsini, orta həftəni seçim etmədən saxlayan 1000 həyatın isə <b>${pct(f.beatSame)}</b> hissəsini keçdin.`)}</p>
+  <div class="row2"><button class="dk big2" id="bAgain">${L('Play again','Yenidən oyna')}</button><button id="bAdopt">${L('Add my average week as a path','Orta həftəmi yol kimi əlavə et')}</button></div></div>
+  <div class="tl">${GB.log.map(x=>`<div class="yr"><div class="y">${x.y}</div><div class="ev">${x.dl?`<span>${esc(x.dl)}</span>`:''}${evHtml(x.ev)}</div><div class="ls">${Math.round(x.life)}</div></div>`).join('')}</div></div>`;return}
+ const Y=BASE+GB.y+1,d=GB.dl,A=GB.alloc,lab=Object.fromEntries(LEV.map(l=>[l[0],l]));
+ const sl=['learn','train','side','people'].concat(USES_APPS[GB.path]?['apps']:[]).concat(['save']).map(k=>{const l=lab[k];return slider('gb_'+k,l[1],l[2],l[3],k==='save'?50:l[4],l[5],A[k])}).join('');
+ P.innerHTML=`<div class="gtop"><h3>${L(`Year ${GB.y+1} of ${LR_Y}: ${Y}`,`İl ${GB.y+1}/${LR_Y}: ${Y}`)}</h3><span class="pill">${esc(tr(PATHS[GB.path].n))}</span></div>
+ <div class="lrgrid"><div><div class="score">${Math.round(lifeOf(GB.s))}<small>${L('life score','həyat xalı')}</small></div>${statRows()}
+ ${GB.last?`<p class="note">${L(`What happened in ${BASE+GB.y}:`,`${BASE+GB.y} ilində nə oldu:`)}</p><div class="ev">${evHtml(GB.last.ev)}</div>`:''}</div>
+ <div><div class="dl"><p>${esc(L(d.en,d.az))}</p>${GB.ch?`<p class="note"><b>${esc(GB.dlText)}</b>: ${esc(fxText(d[GB.ch][2]))}</p>`:`<div class="row2"><button class="dk" data-dl="a">${esc(L(d.a[0],d.a[1]))}</button><button data-dl="b">${esc(L(d.b[0],d.b[1]))}</button></div>`}</div>
+ <b>${L('Your week this year','Bu il həftən')}</b>${sl}<p class="budget" id="gbud"></p><button class="dk big2" id="bLive" disabled>${L(`Live ${Y}`,`${Y} ilini yaşa`)}</button>${GB.ch?'':`<p class="note">${L('Make your choice above first.','Əvvəlcə yuxarıda seçimini et.')}</p>`}</div></div>`;
+ bBudget()}
+function bAdopt(){const a=GB.final.avg,used=S.sc.map(x=>x.c),id='p'+Date.now().toString(36);
+ S.sc.push({...a,id,name:L('Played plan','Oynanmış plan'),cmp:true,c:[0,1,2,3,4].find(k=>!used.includes(k))??2});S.sel=id;resetOut();renderAll();commit();$('#forecast').scrollIntoView({behavior:RM?'auto':'smooth',block:'start'})}
+
+/* game C: in your control? */
+const STOIC=[
+ ['How many hours you study this week','Bu həftə neçə saat oxuyacağın',1,'Your effort is yours.','Səyin sənindir.'],
+ ['Whether the recruiter replies','Rekruterin cavab verib-verməyəcəyi',0,'You control the application, not the answer.','Müraciət sənin əlindədir, cavab yox.'],
+ ['A stock market crash','Birja çöküşü',0,'Only your reaction to it is yours.','Yalnız ona reaksiyan sənindir.'],
+ ['Whether you train today','Bu gün idman edib-etməyəcəyin',1,'Shoes on. That part is yours.','Ayaqqabını gey. Bu hissə sənindir.'],
+ ['What your manager thinks of you','Menecerin sənin haqqında nə düşündüyü',0,"Other people's opinions belong to them.",'Başqalarının fikri onlarındır.'],
+ ['How you respond to a layoff','İşdən çıxarılmağa necə reaksiya verəcəyin',1,'The event is not yours. The response is.','Hadisə sənin deyil. Reaksiya sənindir.'],
+ ['Whether it rains on your running day','Qaçış günündə yağış yağıb-yağmayacağı',0,'Run in the rain or run tomorrow. Both choices are yours.','Yağışda qaç ya sabah qaç. Hər iki seçim sənindir.'],
+ ['Reading two pages tonight','Bu gecə iki səhifə oxumaq',1,'Small, daily, yours.','Kiçik, gündəlik, sənin.'],
+ ['Whether a client renews the contract','Müştərinin müqaviləni uzadıb-uzatmayacağı',0,'Do excellent work. The decision is theirs.','Əla iş gör. Qərar onlarındır.'],
+ ['Being honest with yourself','Özünə qarşı dürüst olmaq',1,'Nobody else can do this for you.','Bunu səndən başqa heç kim edə bilməz.'],
+ ['How long you will live','Nə qədər yaşayacağın',0,'Not yours. How you spend today is.','Sənin deyil. Bu günü necə keçirəcəyin isə sənindir.'],
+ ['Finishing what you start','Başladığını bitirmək',1,'Your own rule, fully in your hands.','Öz qaydan, tamamilə sənin əlində.'],
+ ['Which jobs get posted tomorrow','Sabah hansı vakansiyaların çıxacağı',0,'You control how ready you are when they appear.','Onlar çıxanda nə qədər hazır olacağın sənin əlindədir.'],
+ ['How many applications you send','Neçə müraciət göndərəcəyin',1,'Fully yours. Send them.','Tamamilə sənindir. Göndər.'],
+ ["A colleague's bad mood",'Həmkarının pis əhvalı',0,'You choose whether it becomes yours.','Bunun sənin əhvalına çevrilib-çevrilməyəcəyini sən seçirsən.'],
+ ['Saying no to a meeting with no agenda','Gündəliyi olmayan görüşə "yox" demək',1,'A polite no is in your power.','Nəzakətli "yox" sənin əlindədir.'],
+];
+function cStart(){GC={idx:[...STOIC.keys()].sort(()=>Math.random()-.5).slice(0,10),i:0,score:0,fb:null,ok:null,lock:false};cRender()}
+function cRender(){
+ if(GTAB!=='c'||!GC)return;
+ if(GC.i>=GC.idx.length){const line=GC.score>=9?L('Epictetus would nod.','Epiktet razılıqla başını tərpədərdi.'):GC.score>=7?L('A solid Stoic, with a few slips.','Möhkəm stoiksən, bir neçə səhvlə.'):L('Practise the split: effort is yours, outcomes are not.','Ayrımı məşq et: səy sənindir, nəticə yox.');
+  $('#gpanel').innerHTML=`<div class="stoic"><div class="score">${GC.score}/10</div><p class="stmt">${esc(line)}</p>${GC.rec?`<span class="badge">${L('New best','Yeni rekord')}</span>`:''}<div class="row2"><button class="dk big2" id="cAgain">${L('Play again','Yenidən oyna')}</button></div></div>`;return}
+ const it=STOIC[GC.idx[GC.i]];
+ $('#gpanel').innerHTML=`<div class="gtop"><h3>${L('In your control, or not?','Sənin nəzarətindədir, yoxsa yox?')}</h3><span class="pill">${GC.i+1}/10 · ${L('Score','Xal')} ${GC.score}</span></div><div class="stoic"><p class="stmt">${esc(L(it[0],it[1]))}</p><div class="row2"><button class="big2${GC.lock?'':' dk'}" data-c="1"${GC.lock?' disabled':''}>← ${L('In my control','Nəzarətimdədir')}</button><button class="big2${GC.lock?'':' dk'}" data-c="0"${GC.lock?' disabled':''}>${L('Not in my control','Nəzarətimdə deyil')} →</button></div><p class="fb${GC.ok===true?' ok':GC.ok===false?' no':''}">${GC.fb?esc(GC.fb):L('Tip: use the left and right arrow keys.','İpucu: sol və sağ ox düymələrindən istifadə et.')}</p></div>`}
+function cAnswer(v){if(!GC||GC.lock||GC.i>=GC.idx.length)return;const it=STOIC[GC.idx[GC.i]],ok=v===it[2];if(ok)GC.score++;GC.ok=ok;
+ GC.fb=(ok?L('Right. ','Düzdür. '):L('Not quite. ','Tam deyil. '))+L(it[3],it[4]);GC.lock=true;cRender();
+ setTimeout(()=>{GC.i++;GC.fb=null;GC.ok=null;GC.lock=false;if(GC.i>=GC.idx.length){const g=GH();GC.rec=GC.score>(g.stoic||0);if(GC.rec){g.stoic=GC.score;gameSave()}if(GC.score===10)gConfetti()}cRender()},RM?600:1400)}
+document.addEventListener('keydown',e=>{if(GTAB!=='c'||!GC||/INPUT|TEXTAREA|SELECT/.test(e.target.nodeName))return;const r=$('#games').getBoundingClientRect();if(r.bottom<0||r.top>window.innerHeight)return;
+ if(e.key==='ArrowLeft'){e.preventDefault();cAnswer(1)}else if(e.key==='ArrowRight'){e.preventDefault();cAnswer(0)}});
+
+$('#gpanel').addEventListener('click',e=>{const t=e.target.closest('button');if(!t)return;
+ if(t.dataset.pick)aPick(t.dataset.pick);else if(t.id==='aNext')aNew();
+ else if(t.dataset.bp){GB_PATH=t.dataset.bp;bRender()}else if(t.id==='bStart')bNew(GB_PATH);else if(t.dataset.dl)bChoose(t.dataset.dl);else if(t.id==='bLive')bLive();else if(t.id==='bAgain'){GB=null;bRender()}else if(t.id==='bAdopt')bAdopt();
+ else if(t.dataset.c)cAnswer(+t.dataset.c);else if(t.id==='cAgain')cStart()});
+$('#gpanel').addEventListener('input',e=>{const t=e.target;if(!GB||!t.id||!t.id.startsWith('gb_'))return;GB.alloc[t.id.slice(3)]=+t.value;$('#'+t.id+'o').textContent=t.value;bBudget()});
+
+function renderAll(){renderTabs();renderCtrl();renderSettings();runAll();tick();renderChrome();renderGamesView()}
 renderAll();trNode(document.body);initDb();
 }
 </script>

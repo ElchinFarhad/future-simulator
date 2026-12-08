@@ -8,6 +8,8 @@ Everything runs in the browser, in one self-contained `index.html` with no build
 
 ## What it does
 
+- **Games.** Three games on the same engine: *Which future wins?* (guess the better of two weekly plans, with a streak that gets harder), *Live it year by year* (five years, one dilemma and one weekly plan per year, real luck, a badge and how many simulated lives you beat), and *In your control?* (a ten-question Stoic sorting quiz). Best scores are saved.
+
 - **English and Azerbaijani.** Switch with the EN / AZ buttons in the header. The whole page, the forecasts and Claude's replies follow the language you pick.
 - **Quick start.** Pick the future you want, set your free hours, and press "Show me my future". It builds a plan, takes you to your 1,000 lives and spins for you.
 - **Simple view.** Opens with the essentials; "Show all tools" reveals sensitivity, path swaps, the event editor and the model notes.

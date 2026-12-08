@@ -41,6 +41,15 @@ setTimeout(() => {
     assert.match(q('#lsub').textContent, /worst life on the left/, 'sort by score');
     q('#lc').dispatchEvent(new w.MouseEvent('click', { clientX: 300, clientY: 200, bubbles: true }));
     assert.match(q('#who').textContent, /life #\d+/, 'future self is bound to a life');
+    // games
+    assert.ok(q('.fcard[data-pick="a"]'), 'duel game ready');
+    q('.fcard[data-pick="a"]').click();
+    assert.ok(q('#aNext'), 'duel reveals the answer');
+    q('.gtab[data-g="b"]').click(); q('#bStart').click();
+    for (let y = 0; y < 5; y++) { q('[data-dl="b"]').click(); q('#bLive').click(); }
+    assert.match(q('#gpanel').textContent, /You beat/, 'year-by-year game finishes');
+    q('.gtab[data-g="c"]').click(); q('[data-c="1"]').click();
+    assert.match(q('.fb').textContent, /Right|Not quite/, 'Stoic quiz answers');
     // quick start builds a plan
     q('.pc[data-p="remote"]').click();
     q('#qgo').click();
