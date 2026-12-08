@@ -2,6 +2,8 @@
 
 A personal Monte Carlo life simulator. You describe a few life paths: a career route plus the weekly habits you'd keep. The page then replays 1,000 possible futures for each path, chance events included, and shows how they spread out year by year.
 
+**Live:** https://elchinfarhad.github.io/future-simulator/
+
 Everything runs in the browser, in one self-contained `index.html` with no build step and no dependencies.
 
 ## What it does
@@ -42,3 +44,4 @@ Every rate is a hand-set rule of thumb, not fitted to data. Use it to compare pa
 | `index.html` | The whole app: markup, styles, simulation and UI |
 | `tests/smoke.test.js` | Headless smoke test |
 | `package.json` | Test runner setup |
+| `.github/workflows/pages.yml` | Publishes `index.html` to GitHub Pages on every push to `main` |
