@@ -9,7 +9,7 @@ const dom = new JSDOM(html, { runScripts: 'outside-only', pretendToBeVisual: tru
 const w = dom.window;
 
 w.ResizeObserver = class { observe() {} };
-w.HTMLCanvasElement.prototype.getContext = () => ({ setTransform() {}, fillRect() {}, set fillStyle(v) {} });
+w.HTMLCanvasElement.prototype.getContext = () => new Proxy({}, { get: () => () => {}, set: () => true });
 for (const proto of [w.HTMLElement.prototype, w.SVGElement.prototype]) {
   Object.defineProperty(proto, 'clientWidth', { get: () => 900 });
   Object.defineProperty(proto, 'clientHeight', { get: () => 380 });
@@ -33,6 +33,13 @@ setTimeout(() => {
     q('#birth').value = '1990';
     q('#birth').dispatchEvent(new w.Event('change', { bubbles: true }));
     assert.match(q('#cstats').textContent, /weeks lived/, 'life in weeks');
+    assert.match(q('#clock').textContent, /seconds of your life are left/, 'life clock');
+    assert.ok(w.document.querySelectorAll('#leg li').length >= 2, '1,000 lives legend');
+    assert.match(q('#lsub').textContent, /Each dot is one life/, '1,000 lives summary');
+    q('#lmode button[data-l="score"]').click();
+    assert.match(q('#lsub').textContent, /worst life on the left/, 'sort by score');
+    q('#lc').dispatchEvent(new w.MouseEvent('click', { clientX: 300, clientY: 200, bubbles: true }));
+    assert.match(q('#who').textContent, /life #\d+/, 'future self is bound to a life');
     assert.deepStrictEqual(errors, [], 'no runtime errors');
     console.log('All smoke checks passed.');
     process.exit(0);

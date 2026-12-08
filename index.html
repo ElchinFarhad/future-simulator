@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <title>Future Simulator</title>
-<meta name="claude:search" content="A personal life simulator that replays a thousand possible futures for each life path you define, then forecasts what is likely to happen and suggests changes. Fan charts show the spread of outcomes year by year; an optimizer searches for the best weekly plan, a cost-of-waiting chart shows what delay costs, a life-in-weeks calendar puts the horizon in perspective, and Claude can write a forecast or a letter from a simulated future. Also called a Monte Carlo life planner or scenario explorer.">
+<meta name="claude:search" content="A personal life simulator that replays a thousand possible futures for each life path you define, then forecasts what is likely to happen and suggests changes. Fan charts show the spread of outcomes; a field of 1,000 dots shows every simulated life, sortable by fate, with a spin that picks the one that could be yours; you can chat with that future self and hear it speak. Also an optimizer, a cost-of-waiting chart, a life-in-weeks calendar and a live countdown clock. Also called a Monte Carlo life planner or scenario explorer.">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link href="https://fonts.googleapis.com/css2?family=Spectral:wght@500;600&family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
 <style>
@@ -49,12 +49,15 @@ pre,.scroll{overflow-x:auto}
 .acts button{background:transparent;color:#fff;border-color:rgba(255,255,255,.45)}
 .acts button:hover{border-color:#fff}
 .st{font-size:13px;color:#e6e8ff;margin-right:6px;white-space:nowrap}
+.clock{margin:14px 0 0;max-width:70ch;font-variant-numeric:tabular-nums;font-weight:500;color:#fff}
+.clock a{color:#fff}
 </style>
 <header class="hero band">
   <div class="wrap hrow">
     <div>
       <h1>Future simulator</h1>
       <p class="lede">Choose a path and the habits you'll keep. Every change replays 1,000 versions of the coming years, chance events included, then tells you what is likely to happen and what would change it.</p>
+      <p class="clock" id="clock" aria-live="off"></p>
     </div>
     <div class="acts">
       <span id="st" class="st">Loading your saved futures…</span>
@@ -131,6 +134,42 @@ td .dot{margin-right:8px;vertical-align:-1px}
     </section>
   </div>
 </main>
+
+<style>
+.lhead{display:flex;flex-wrap:wrap;gap:12px 24px;align-items:flex-end;justify-content:space-between;margin-bottom:14px}
+.lhead .sub{margin:0}
+.lgrid{display:grid;grid-template-columns:minmax(0,1fr);gap:20px}
+@media(min-width:900px){.lgrid{grid-template-columns:minmax(0,1fr) 300px}}
+.lfig{position:relative;height:380px;border-radius:14px;background:var(--panel)}
+@media(max-width:600px){.lfig{height:320px}}
+.lfig canvas{position:absolute;inset:0;width:100%;height:100%;cursor:crosshair}
+.tip{position:absolute;z-index:2;max-width:260px;background:var(--ink);color:var(--bg);font-size:13px;line-height:1.4;padding:8px 10px;border-radius:8px;pointer-events:none}
+.leg{list-style:none;margin:0 0 16px;padding:0}
+.leg li{display:grid;grid-template-columns:14px minmax(0,1fr) auto;gap:10px;align-items:center;padding:7px 0;border-bottom:1px solid var(--line);font-size:14px}
+.leg b{font-variant-numeric:tabular-nums;white-space:nowrap}
+.spin{width:100%;min-height:54px;font-size:17px}
+.pick{margin-top:14px}
+.pick h3{font-size:26px;margin-bottom:6px}
+.pick p{margin:0 0 8px;font-size:15px}
+.pick ol{margin:0 0 10px;padding-left:1.2em;font-size:14px;color:var(--mut)}
+.pick .row2{margin-top:8px}
+</style>
+<section class="band" id="lives">
+  <div class="wrap">
+    <div class="lhead">
+      <div><h2 id="lh">Your 1,000 lives</h2><p class="sub" id="lsub"></p></div>
+      <div class="seg" id="lmode" role="group" aria-label="Arrange lives"><button data-l="fate" class="on">By what happened</button><button data-l="score">By final score</button></div>
+    </div>
+    <div class="lgrid">
+      <div class="lfig" id="lfig"><canvas id="lc" aria-label="One dot per simulated life"></canvas><div class="tip" id="tip" hidden></div></div>
+      <div>
+        <ul class="leg" id="leg"></ul>
+        <button id="spin" class="dk spin">Spin: which life is yours?</button>
+        <div class="pick" id="pick" aria-live="polite"></div>
+      </div>
+    </div>
+  </div>
+</section>
 
 <style>
 .fc{display:grid;grid-template-columns:minmax(0,1fr);gap:28px}
@@ -243,8 +282,45 @@ td .dot{margin-right:8px;vertical-align:-1px}
           <option value="news">Your front page at the horizon</option>
         </select>
         <button id="ask" class="dk">Write it</button>
+        <button id="hear" hidden disabled>Read it aloud</button>
       </div>
       <div id="letter" class="out-text" aria-live="polite"></div>
+    </div>
+  </div>
+</section>
+
+<style>
+.chatw{display:grid;grid-template-columns:minmax(0,1fr);gap:24px}
+@media(min-width:900px){.chatw{grid-template-columns:320px minmax(0,1fr)}}
+.who{font-family:Spectral,Georgia,serif;font-size:20px;margin:0 0 14px}
+.starters{display:flex;flex-wrap:wrap;gap:8px}
+.starters button{font-size:14px;min-height:40px;text-align:left}
+.chat{background:var(--bg);border:1px solid var(--line);border-radius:14px;display:flex;flex-direction:column;height:480px}
+.msgs{flex:1;overflow-y:auto;padding:16px;display:flex;flex-direction:column;gap:10px}
+.m{max-width:85%;padding:10px 14px;border-radius:14px;line-height:1.45;white-space:pre-wrap}
+.m.me{align-self:flex-end;background:var(--ink);color:var(--bg)}
+.m.fu{align-self:flex-start;background:var(--panel);font-family:Spectral,Georgia,serif;font-size:17px}
+.m.sys{align-self:center;font-size:13px;color:var(--mut);padding:2px 8px;text-align:center}
+#cform{display:flex;gap:8px;padding:10px;border-top:1px solid var(--line)}
+#cin{flex:1;min-height:44px;font-size:16px;border:1px solid var(--line);border-radius:10px;padding:0 12px;background:var(--bg)}
+</style>
+<section class="band alt" id="talk">
+  <div class="wrap chatw">
+    <div>
+      <h2>Talk to your future self</h2>
+      <p class="who" id="who"></p>
+      <p class="sub">Your future self remembers everything that happened in this one life, year by year. Ask what it was like. Spin above, or pick a future, to talk to a different you.</p>
+      <div class="starters" id="starters">
+        <button>What do you regret most?</button>
+        <button>Was it worth it?</button>
+        <button>What should I do tomorrow morning?</button>
+        <button>What did I get wrong about next year?</button>
+      </div>
+      <label class="tg" id="voicel" hidden><input type="checkbox" id="voice">Hear the replies out loud</label>
+    </div>
+    <div class="chat">
+      <div class="msgs" id="msgs" aria-live="polite"><div class="m sys" id="cnote">Talking to your future self works in the claude.ai version of this page.</div></div>
+      <form id="cform"><input id="cin" placeholder="Ask your future self anything" autocomplete="off" aria-label="Message to your future self" disabled><button class="dk" id="csend" disabled>Send</button></form>
     </div>
   </div>
 </section>
@@ -536,7 +612,7 @@ function runAll(){
  $('#hz').value=S.H;$('#hzv').textContent=S.H+(S.H>1?' yrs':' yr');
  $('#metric').innerHTML=METRICS.map(m=>`<button data-m="${m}" class="${m===S.metric?'on':''}">${MN[m]}</button>`).join('');
  if($('#hrs'))$('#hrs').innerHTML=hoursLine();
- drawChart();renderTable();renderForecast();renderPoss();renderPar();drawCal();
+ drawChart();renderTable();renderForecast();renderPoss();renderPar();drawCal();layoutLives();
  clearTimeout(runAll.t);for(const id of ['#sens','#swap','#sugs','#wbars'])$(id).style.opacity=.5;runAll.t=setTimeout(renderSlow,300);
 }
 function drawChart(){
@@ -615,6 +691,7 @@ function renderWait(){
  $('#wbig').title='Change in median life score for each year you wait';
  const mx=Math.max(...rows.map(x=>x.m),1);
  $('#wbars').innerHTML=(same?'':rows.map(x=>`<div class="wr"><span>${x.d===0?'Start now':`Wait ${x.d} yr${x.d>1?'s':''}`}</span><div class="tr"><div class="fl" style="width:${x.m/mx*100}%;background:var(--c${x.d===0?s.c:1});opacity:${1-x.d*.18}"></div></div><b>${Math.round(x.m)}</b></div>`).join(''))+`<p class="note">Median life score in ${BASE+H}.${H<2?' Look further than one year ahead to see this.':''}</p>`;
+ WAIT=same?0:Math.max(0,step);tick();
  return same?0:step;
 }
 
@@ -704,6 +781,7 @@ function renderPoss(){
  const st=S.start;
  $('#endst').innerHTML=`<h3>In ${BASE+H}, compared with today</h3>`+DIMS.map((k,j)=>{const v=r.vals[j+1][H*n+i],s0=st[k],mx=k==='runway'?Math.max(24,v,s0):100,d=v-s0;
   return`<div class="br"><span>${DN[k]}</span><div class="tr"><div class="fl" style="width:${v/mx*100}%;background:var(--c${s.c})"></div><div class="mk" style="left:${s0/mx*100}%" title="Today"></div></div><b>${k==='runway'?v.toFixed(0)+' mo':Math.round(v)} <span style="color:var(--mut);font-weight:400">${d>=0?'+':''}${k==='runway'?d.toFixed(0):Math.round(d)}</span></b></div>`}).join('')+`<p class="note">The black tick marks today.</p>`;
+ syncChat();
 }
 function renderPar(){
  const s=selSc(),r=RES[s.id],b=BASE_RES;if(!r||!b)return;const{n,H}=r,i=runIndex(r);
@@ -762,7 +840,7 @@ $('#arch').addEventListener('click',e=>{const b=e.target.closest('button');if(!b
 for(const id of ['#start','#wts','#today'])$(id).addEventListener('input',e=>{const t=e.target;if(t.type!=='range')return;$('#'+t.id+'o').textContent=t.value;
  const [g,k]=t.id.split('_');if(g==='bg'){S.budget=+t.value;if($('#hrs'))$('#hrs').innerHTML=hoursLine()}else (g==='st'?S.start:g==='td'?S.today:S.w)[k]=+t.value;BEST=null;optTok++;rerun()});
 for(const id of ['#start','#wts','#today'])$(id).addEventListener('change',commit);
-$('#birth').addEventListener('change',e=>{const v=+e.target.value;S.birth=v>=1930&&v<=BASE?v:null;drawCal();commit()});
+$('#birth').addEventListener('change',e=>{const v=+e.target.value;S.birth=v>=1930&&v<=BASE?v:null;drawCal();tick();commit()});
 $('#evt').addEventListener('input',e=>{const t=e.target,row=t.closest('tr');if(!row||!t.dataset.f)return;const ev=S.ev.find(x=>x.id===row.dataset.e);const f=t.dataset.f;
  if(f==='name')ev.name=t.value||'Event';else if(f==='p')ev.p=Math.max(0,Math.min(100,+t.value||0));else if(f==='sp')ev.sp=t.value;else ev.fx[f.slice(3)]=+t.value||0;BEST=null;optTok++;rerun()});
 $('#evt').addEventListener('change',commit);
@@ -791,7 +869,10 @@ async function flush(){if(saving){pend=true;return}saving=true;
 let SAMPLE=null,ac=null;
 async function initDb(){
  const c=window.claude;if(!c||!c.use){loaded=true;status('Saved in this browser');return}
- c.use('sample').then(sm=>{if(!sm)return;SAMPLE=sm;$('#letterbox').hidden=false;$('#oracle').hidden=false}).catch(()=>{});
+ c.use('sample').then(sm=>{if(!sm)return;SAMPLE=sm;$('#letterbox').hidden=false;$('#oracle').hidden=false;
+  $('#cin').disabled=false;$('#csend').disabled=false;CHAT_KEY='';syncChat()}).catch(()=>{});
+ c.use('tts').then(t=>{if(!t)return;TTS=t;$('#hear').hidden=false;$('#voicel').hidden=false;
+  t.onState(({state})=>{$('#hear').textContent=state==='speaking'||state==='paused'?'Stop':'Read it aloud'})}).catch(()=>{});
  try{
   const db=await c.use('db'),u=await c.use('user');if(!db||!u){loaded=true;status('Saved in this browser');return}
   const id=await u.id();ref=db.collection('data/users/'+id).doc('futures');
@@ -808,7 +889,7 @@ async function initDb(){
 const habitsText=s=>`${PATHS[s.path].n}; ${s.learn}h learning, ${s.train} training sessions, ${s.side}h side project, ${s.people}h with people per week; saves ${s.save}% of pay, invests ${s.invest}% of savings${USES_APPS[s.path]?`, ${s.apps} job applications a week`:''}${s.abroad?', moves abroad in year one':''}`;
 async function stream(prompt,out){
  if(!SAMPLE)return;if(ac)ac.abort();ac=new AbortController();out.textContent='Thinking…';
- try{const res=await SAMPLE(prompt,{cache:false,signal:ac.signal,onText:({text})=>{out.textContent=text}});out.textContent=res.text}
+ try{const res=await SAMPLE(prompt,{cache:false,signal:ac.signal,onText:({text})=>{out.textContent=text}});out.textContent=res.text;if(out.id==='letter')$('#hear').disabled=false}
  catch(e){if(e&&e.code==='not_granted'){$('#letterbox').hidden=true;$('#oracle').hidden=true;out.textContent=''}else if(e&&e.name!=='AbortError')out.textContent=e&&e.code==='rate_limited'?'Too many requests at once. Try again in a minute.':'Could not reach Claude right now.'}
 }
 const WHO=`The person is a senior software engineer in Italy who lives by Stoic principles (focus on what you control; "do not plan, just start"; "finish what you start").`;
@@ -849,7 +930,135 @@ Under 320 words. Say once, briefly, that the model is rough.`;
  stream(prompt,$('#orout'));
 });
 
-function renderAll(){renderTabs();renderCtrl();renderSettings();runAll()}
+/* ---------- your 1,000 lives ---------- */
+const FATES=[{n:'Broke through and stayed well',c:'var(--c2)'},{n:'Broke through, but burned out',c:'var(--c4)'},{n:'Burned out, no breakthrough',c:'var(--c1)'},{n:'Knocked about by bad luck',c:'var(--c3)'},{n:'Quiet, steady years',c:'var(--mut)'}];
+const SHOCK=/Laid off|crash|setback|expense|without/i;
+const RM=window.matchMedia&&matchMedia('(prefers-reduced-motion: reduce)').matches;
+let LV={mode:'fate',x:null,y:null,fx:null,fy:null,tx:null,ty:null,t0:0,raf:0,pick:-1,hi:-1,s:10,d:null,col:null,spinning:false};
+function livesData(){
+ const s=selSc(),r=RES[s.id];if(!r||!r.runs)return null;const P=PATHS[s.path],{n,H}=r;
+ const fate=new Uint8Array(n),score=new Float32Array(n);
+ for(let i=0;i<n;i++){score[i]=r.vals[0][H*n+i];const f=r.runs[i].flat();
+  const br=!!P.won&&f.includes(P.won),bu=f.includes('Burnout'),sh=f.some(e=>SHOCK.test(e));fate[i]=br&&!bu?0:br?1:bu?2:sh?3:4}
+ const sorted=Array.from(score).sort((a,b)=>a-b);
+ return{r,n,H,fate,score,sorted,lo:sorted[0],hi:sorted[n-1],s,P};
+}
+function rgbOf(v){const t=document.createElement('i');t.style.color=v;document.body.appendChild(t);const c=getComputedStyle(t).color;t.remove();const m=(c.match(/[\d.]+/g)||[]).slice(0,3).map(Number);while(m.length<3)m.push(128);return m}
+function layoutLives(){
+ const cv=$('#lc'),W=cv.clientWidth,H=cv.clientHeight,d=livesData();if(!d||!W||!H)return;LV.d=d;const n=d.n;
+ const dpr=window.devicePixelRatio||1;if(cv.width!==Math.round(W*dpr)){cv.width=Math.round(W*dpr);cv.height=Math.round(H*dpr)}
+ LV.col={f:FATES.map(f=>rgbOf(f.c)),lo:rgbOf('var(--c1)'),mid:rgbOf('var(--mut)'),hi:rgbOf('var(--c2)'),ink:rgbOf('var(--ink)')};
+ const order=[...Array(n).keys()].sort((a,b)=>d.score[a]-d.score[b]);
+ const tx=new Float32Array(n),ty=new Float32Array(n),pad=10,AW=W-2*pad,AH=H-2*pad;
+ const groups=LV.mode==='score'?[order]:FATES.map((_,g)=>order.filter(i=>d.fate[i]===g)).filter(g=>g.length);
+ const gapC=groups.length>1?1.6:0;let s=Math.sqrt(AW*AH/n),rows=1;
+ for(let t=0;t<60;t++){rows=Math.max(1,Math.floor(AH/s));let cols=0;for(const g of groups)cols+=Math.ceil(g.length/rows);cols+=(groups.length-1)*gapC;if(cols*s<=AW)break;s*=.97}
+ let used=0;for(const g of groups)used+=Math.ceil(g.length/rows);used+=(groups.length-1)*gapC;
+ let x=pad+(AW-used*s)/2;const y0=pad+(AH-rows*s);
+ for(const g of groups){g.forEach((i,k)=>{tx[i]=x+Math.floor(k/rows)*s+s/2;ty[i]=y0+(rows-1-k%rows)*s+s/2});x+=(Math.ceil(g.length/rows)+gapC)*s}
+ LV.s=s;
+ if(!LV.x||LV.x.length!==n){LV.x=new Float32Array(n);LV.y=new Float32Array(n);const r0=rng(99);for(let i=0;i<n;i++){const a=r0()*6.283,rr=r0()*20;LV.x[i]=W/2+Math.cos(a)*rr;LV.y[i]=H/2+Math.sin(a)*rr}}
+ LV.fx=Float32Array.from(LV.x);LV.fy=Float32Array.from(LV.y);LV.tx=tx;LV.ty=ty;LV.t0=performance.now();
+ cancelAnimationFrame(LV.raf);LV.raf=requestAnimationFrame(frameLives);renderLegend();
+}
+function frameLives(now){
+ const d=LV.d;if(!d)return;const n=d.n,D=RM?0:1100;let done=true;
+ for(let i=0;i<n;i++){let t=D?(now-LV.t0-(i%97)/97*350)/D:1;t=t<0?0:t>1?1:t;if(t<1)done=false;const e=t<.5?4*t*t*t:1-Math.pow(-2*t+2,3)/2;
+  LV.x[i]=LV.fx[i]+(LV.tx[i]-LV.fx[i])*e;LV.y[i]=LV.fy[i]+(LV.ty[i]-LV.fy[i])*e}
+ drawLives();if(!done)LV.raf=requestAnimationFrame(frameLives);
+}
+function drawLives(){
+ const cv=$('#lc'),d=LV.d;if(!d)return;const ctx=cv.getContext('2d'),dpr=window.devicePixelRatio||1;
+ ctx.setTransform(dpr,0,0,dpr,0,0);ctx.clearRect(0,0,cv.width,cv.height);
+ const r=Math.max(1.4,LV.s*.36),C=LV.col,span=Math.max(1,d.hi-d.lo);
+ const mix=(a,b,t)=>`rgb(${a.map((v,k)=>Math.round(v+(b[k]-v)*t)).join(',')})`;
+ for(let i=0;i<d.n;i++){let c;if(LV.mode==='fate')c=`rgb(${C.f[d.fate[i]].join(',')})`;else{const t=(d.score[i]-d.lo)/span;c=t<.5?mix(C.lo,C.mid,t*2):mix(C.mid,C.hi,(t-.5)*2)}
+  ctx.fillStyle=c;ctx.beginPath();ctx.arc(LV.x[i],LV.y[i],r,0,6.2832);ctx.fill()}
+ for(const [i,w] of [[LV.hi,1.5],[LV.pick,2.5]])if(i>=0&&i<d.n){ctx.strokeStyle=`rgb(${C.ink.join(',')})`;ctx.lineWidth=w;ctx.beginPath();ctx.arc(LV.x[i],LV.y[i],r+(i===LV.pick?5:3),0,6.2832);ctx.stroke()}
+}
+function renderLegend(){
+ const d=LV.d;if(!d)return;const cnt=[0,0,0,0,0];for(const f of d.fate)cnt[f]++;const n=d.n,p=v=>Math.round(v/n*100)+'%';
+ $('#lh').textContent=`Your 1,000 lives on "${d.s.name}"`;
+ if(LV.mode==='fate'){
+  $('#leg').innerHTML=FATES.map((f,g)=>cnt[g]?`<li><span class="dot" style="background:${f.c}"></span><span>${f.n}</span><b>${cnt[g]} · ${p(cnt[g])}</b></li>`:'').join('');
+  const parts=[];if(d.P.won)parts.push(`in ${cnt[0]} you break through and stay well`);
+  if(cnt[2])parts.push(`in ${cnt[2]} you burn out with nothing to show for it`);if(cnt[4])parts.push(`${cnt[4]} are quiet lives where nothing much happens`);
+  $('#lsub').textContent=`Each dot is one life you could live. ${parts.length?parts.join(', ').replace(/^./,c=>c.toUpperCase())+'.':''} Hover over any dot to read it, or tap it.`;
+ }else{
+  const q=k=>Math.round(d.sorted[Math.floor(k*(n-1))]);
+  $('#leg').innerHTML=`<li><span class="dot" style="background:var(--c1)"></span><span>Worst life</span><b>${Math.round(d.lo)}</b></li><li><span class="dot" style="background:var(--mut)"></span><span>Typical life</span><b>${q(.5)}</b></li><li><span class="dot" style="background:var(--c2)"></span><span>Best life</span><b>${Math.round(d.hi)}</b></li><li><span class="dot" style="background:var(--ink)"></span><span>Today</span><b>${Math.round(d.r.life0)}</b></li>`;
+  $('#lsub').textContent=`Sorted from your worst life on the left to your best on the right. ${d.sorted.filter(v=>v<d.r.life0).length} of the 1,000 end up below where you are today.`;
+ }
+ $('#lmode').querySelectorAll('button').forEach(b=>b.classList.toggle('on',b.dataset.l===LV.mode));
+}
+function lifeSummary(i){
+ const d=LV.d,ev=[...new Set(d.r.runs[i].flat().map(e=>e.replace(/, back to the start$/,'')))];
+ const rank=Math.round(d.sorted.filter(v=>v<d.score[i]).length/d.n*100);
+ return{rank,score:Math.round(d.score[i]),ev,fate:FATES[d.fate[i]].n};
+}
+function nearest(mx,my){const d=LV.d;if(!d)return-1;let b=-1,bd=(LV.s*.9)**2;for(let i=0;i<d.n;i++){const dx=LV.x[i]-mx,dy=LV.y[i]-my,q=dx*dx+dy*dy;if(q<bd){bd=q;b=i}}return b}
+function showPick(i){
+ const s=lifeSummary(i),d=LV.d;LV.pick=i;drawLives();
+ $('#pick').innerHTML=`<h3>You are life #${i+1}</h3><p>${esc(s.fate)}. It ends at a life score of <b>${s.score}</b>, better than ${s.rank}% of your 1,000 lives.</p><ol>${d.r.runs[i].map((ev,y)=>`<li>${BASE+y+1}: ${esc(ev.length?ev.join(', '):'quiet year')}</li>`).join('')}</ol><div class="row2"><button data-go="story">Read its story</button><button data-go="talk" class="dk">Talk to this you</button></div>`;
+}
+function goLife(i,where){arch='rand';randIdx=i;$('#letter').textContent='';renderPoss();renderPar();
+ const el=where==='talk'?$('#talk'):$('#ph');el.scrollIntoView({behavior:RM?'auto':'smooth',block:'start'});if(where==='talk')setTimeout(()=>$('#cin').focus(),400)}
+$('#lmode').addEventListener('click',e=>{const m=e.target.dataset.l;if(!m||m===LV.mode)return;LV.mode=m;layoutLives()});
+$('#lc').addEventListener('mousemove',e=>{const b=$('#lc').getBoundingClientRect(),mx=e.clientX-b.left,my=e.clientY-b.top,i=nearest(mx,my),tip=$('#tip');
+ if(i!==LV.hi){LV.hi=i;drawLives()}if(i<0){tip.hidden=true;return}
+ const s=lifeSummary(i);tip.textContent=`Life #${i+1}: score ${s.score}, better than ${s.rank}% of your lives. ${s.ev.length?s.ev.join(' · '):'Nothing dramatic happened.'}`;
+ tip.hidden=false;const tw=tip.offsetWidth,th=tip.offsetHeight;tip.style.left=Math.min(b.width-tw-6,Math.max(6,mx+12))+'px';tip.style.top=(my+14+th>b.height?my-th-10:my+14)+'px'});
+$('#lc').addEventListener('mouseleave',()=>{$('#tip').hidden=true;LV.hi=-1;drawLives()});
+$('#lc').addEventListener('click',e=>{const b=$('#lc').getBoundingClientRect(),i=nearest(e.clientX-b.left,e.clientY-b.top);if(i>=0)showPick(i)});
+$('#spin').addEventListener('click',()=>{const d=LV.d;if(!d||LV.spinning)return;LV.spinning=true;$('#pick').innerHTML='';
+ const target=Math.floor(Math.random()*d.n);let k=0;const steps=RM?0:22;
+ const step=()=>{if(k<steps){LV.pick=Math.floor(Math.random()*d.n);drawLives();k++;setTimeout(step,20+k*k*.5)}else{LV.spinning=false;showPick(target)}};step()});
+$('#pick').addEventListener('click',e=>{const g=e.target.dataset.go;if(g&&LV.pick>=0)goLife(LV.pick,g)});
+const ro3=new ResizeObserver(()=>{if(LV.d)layoutLives()});ro3.observe($('#lfig'));
+
+/* ---------- talk to your future self ---------- */
+let TTS=null,MSG=[],CHAT_KEY='',chatBusy=false,WAIT=0;
+function lifeFacts(s,r,i){const{n,H}=r;
+ const years=r.runs[i].map((ev,y)=>`${BASE+y+1}: ${ev.length?ev.join('; '):'quiet year'} (life score ${Math.round(r.vals[0][(y+1)*n+i])})`).join('\n');
+ const end=DIMS.map((k,j)=>`${DN[k]}: ${S.start[k]} -> ${Math.round(r.vals[j+1][H*n+i])}${k==='runway'?' months':'/100'}`).join('\n');
+ return`Path and weekly habits: ${habitsText(s)}.\nWhat happened each year:\n${years}\nWhere things ended up (start -> end):\n${end}`}
+function addMsg(kind,text){const el=document.createElement('div');el.className='m '+kind;el.textContent=text;const box=$('#msgs');box.appendChild(el);box.scrollTop=box.scrollHeight;return el}
+function syncChat(){
+ const s=selSc(),r=RES[s.id];if(!r||!r.runs)return;const i=runIndex(r),key=`${s.id}|${S.seed}|${S.H}|${i}`;
+ $('#who').textContent=`You, in ${BASE+S.H}: life #${i+1} of "${s.name}", ending at a life score of ${Math.round(r.vals[0][S.H*r.n+i])}.`;
+ if(key===CHAT_KEY)return;CHAT_KEY=key;MSG=[];
+ if(!SAMPLE)return;$('#msgs').innerHTML='';addMsg('sys',`Connected to life #${i+1}. Say something to the ${BASE+S.H} version of you.`);
+}
+async function sendChat(text){
+ text=text.trim();if(!SAMPLE||!text||chatBusy)return;const s=selSc(),r=RES[s.id];if(!r)return;const i=runIndex(r),Y=BASE+S.H;
+ addMsg('me',text);$('#cin').value='';
+ if(!MSG.length)MSG.push({role:'user',content:`You are role-playing the user's future self in ${Y}, living one specific simulated life (life #${i+1} of 1,000 in a Monte Carlo life simulation). Speak in first person as them, to your past self in ${BASE}. ${WHO} Your memories come only from the facts below; you may add small human details if they fit them. Be honest, warm, direct and a little dry, never preachy. Keep each reply under 110 words unless asked for more. If asked whether this is really the future, say once that you are one of a thousand simulated possibilities, then stay in character.\n\nFacts of this life:\n${lifeFacts(s,r,i)}\n\nYour past self says: ${text}`});
+ else MSG.push({role:'user',content:text});
+ const el=addMsg('fu','…');chatBusy=true;$('#csend').disabled=true;
+ const msgs=MSG.length>13?[MSG[0],...MSG.slice(-12)]:MSG;
+ try{const res=await SAMPLE(msgs,{cache:false,onText:({text})=>{el.textContent=text;$('#msgs').scrollTop=$('#msgs').scrollHeight}});
+  el.textContent=res.text;MSG.push({role:'assistant',content:res.text});
+  if($('#voice').checked&&TTS)TTS.speak(res.text.slice(0,2000),{voice:'rounded'}).catch(()=>{})}
+ catch(e){MSG.pop();el.textContent=e&&e.code==='rate_limited'?'Too many messages at once. Wait a minute and try again.':e&&e.code==='not_granted'?'Claude access was turned off for this page.':'The line to the future dropped. Try again.';el.className='m sys'}
+ chatBusy=false;$('#csend').disabled=false;
+}
+$('#cform').addEventListener('submit',e=>{e.preventDefault();sendChat($('#cin').value)});
+$('#starters').addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;if(!SAMPLE){$('#cnote').scrollIntoView({block:'nearest'});return}sendChat(b.textContent)});
+$('#hear').addEventListener('click',()=>{if(!TTS)return;if($('#hear').textContent==='Stop'){TTS.stop();return}
+ const t=$('#letter').textContent.trim();if(t)TTS.speak(t.slice(0,2000),{voice:'rounded'}).catch(e=>{if(e&&e.code==='not_granted')$('#hear').hidden=true})});
+
+/* ---------- the clock ---------- */
+const T0=Date.now();let clockMode='';
+function tick(){
+ const el=$('#clock');if(!el)return;const by=+S.birth||0;
+ if(!by){if(clockMode!=='none'){clockMode='none';el.innerHTML='<a href="#birth">Add your birth year</a> and this line starts counting the seconds of your life that are left.'}return}
+ clockMode='on';const used=Math.floor((Date.now()-T0)/1000),u=used<60?`${used} s`:`${Math.floor(used/60)} min ${used%60} s`;
+ const left=Math.max(0,Math.floor((new Date(by+LIFE_EXP,6,1)-Date.now())/1000));
+ el.textContent=`About ${left.toLocaleString('en-US')} seconds of your life are left, if you reach ${LIFE_EXP}. This page has used ${u} of them.`+(WAIT>.05?` Not starting "${selSc().name}" costs about ${(WAIT/365).toFixed(3)} life points a day.`:'');
+}
+setInterval(tick,1000);
+
+function renderAll(){renderTabs();renderCtrl();renderSettings();runAll();tick()}
 renderAll();initDb();
 }
 </script>

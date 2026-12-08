@@ -12,11 +12,14 @@ Everything runs in the browser, in one self-contained `index.html` with no build
 - **The forecast.** Plain-language predictions: the chance of a breakthrough and its most likely year, the chance of ending up worse off than today, burnout risk and its peak year, and which events show up most often in your worst and best futures.
 - **The cost of waiting.** The same path started now, or after 1, 2 or 3 more years of living as you do today.
 - **Suggestions and best-plan search.** Single-habit sensitivity, plus a search over 160 weekly plans that fit your free hours. Plans are scored as 60% typical outcome and 40% bad-case outcome.
+- **Your 1,000 lives.** Every simulated life is a dot. Group them by what happened (broke through, burned out, bad luck, quiet) or sort them by final score, hover to read any life, or spin to land on the one that could be yours.
+- **Talk to your future self.** Chat with the you from any single simulated life, who remembers that life year by year. Replies can be read aloud.
+- **Life clock.** Once you set your birth year, the header counts down the seconds left to about 81, and how much each day of not starting costs.
 - **Every future, best to worst.** Real runs at the 95th, 75th, 50th, 25th and 5th percentiles, or a random one, shown year by year.
 - **Same luck, two lives.** One run of luck, lived as you do today and lived on the chosen path.
 - **Your life in weeks.** A Stoic memento mori calendar with the simulated years highlighted.
 - **Editable everything.** Starting scores, today's habits, the weights of what matters to you, free hours, and chance events (odds, effects, special effects).
-- **Claude features.** These only work in the claude.ai artifact: a letter from a simulated future you, a day in your life at the horizon, a front page from the horizon, and a written forecast with 90-day actions.
+- **Claude features.** These only work in the claude.ai artifact: the future-self chat, voice playback, a letter from a simulated future you, a day in your life at the horizon, a front page from the horizon, and a written forecast with 90-day actions.
 
 ## Running it
 
