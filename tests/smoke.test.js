@@ -9,6 +9,7 @@ const dom = new JSDOM(html, { runScripts: 'outside-only', pretendToBeVisual: tru
 const w = dom.window;
 
 w.ResizeObserver = class { observe() {} };
+w.Element.prototype.scrollIntoView = () => {};
 w.HTMLCanvasElement.prototype.getContext = () => new Proxy({}, { get: () => () => {}, set: () => true });
 for (const proto of [w.HTMLElement.prototype, w.SVGElement.prototype]) {
   Object.defineProperty(proto, 'clientWidth', { get: () => 900 });
@@ -40,6 +41,18 @@ setTimeout(() => {
     assert.match(q('#lsub').textContent, /worst life on the left/, 'sort by score');
     q('#lc').dispatchEvent(new w.MouseEvent('click', { clientX: 300, clientY: 200, bubbles: true }));
     assert.match(q('#who').textContent, /life #\d+/, 'future self is bound to a life');
+    // quick start builds a plan
+    q('.pc[data-p="remote"]').click();
+    q('#qgo').click();
+    assert.ok(q('.chip.on').textContent.includes('My plan'), 'quick start creates My plan');
+    // Azerbaijani
+    q('[data-lang="az"]').click();
+    assert.strictEqual(q('h1').textContent, 'Gələcək simulyatoru', 'static text in Azerbaijani');
+    assert.match(q('#verdict').textContent, /Çox güman ki/, 'forecast in Azerbaijani');
+    assert.match(q('#clock').textContent, /saniyə ömrün qalıb/, 'clock in Azerbaijani');
+    assert.ok(q('.chip.on').textContent.includes('Mənim planım'), 'path names translated');
+    q('[data-lang="en"]').click();
+    assert.strictEqual(q('h1').textContent, 'Future simulator', 'back to English');
     assert.deepStrictEqual(errors, [], 'no runtime errors');
     console.log('All smoke checks passed.');
     process.exit(0);

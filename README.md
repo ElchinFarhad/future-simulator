@@ -8,6 +8,10 @@ Everything runs in the browser, in one self-contained `index.html` with no build
 
 ## What it does
 
+- **English and Azerbaijani.** Switch with the EN / AZ buttons in the header. The whole page, the forecasts and Claude's replies follow the language you pick.
+- **Quick start.** Pick the future you want, set your free hours, and press "Show me my future". It builds a plan, takes you to your 1,000 lives and spins for you.
+- **Simple view.** Opens with the essentials; "Show all tools" reveals sensitivity, path swaps, the event editor and the model notes.
+
 - **Fan chart.** For each path it plots the median future, the middle 50% and the 10–90% band, plus 40 individual futures, for a life score or any single area (career, skills, health, relationships, meaning, savings runway).
 - **The forecast.** Plain-language predictions: the chance of a breakthrough and its most likely year, the chance of ending up worse off than today, burnout risk and its peak year, and which events show up most often in your worst and best futures.
 - **The cost of waiting.** The same path started now, or after 1, 2 or 3 more years of living as you do today.

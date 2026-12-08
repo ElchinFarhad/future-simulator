@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <title>Future Simulator</title>
-<meta name="claude:search" content="A personal life simulator that replays a thousand possible futures for each life path you define, then forecasts what is likely to happen and suggests changes. Fan charts show the spread of outcomes; a field of 1,000 dots shows every simulated life, sortable by fate, with a spin that picks the one that could be yours; you can chat with that future self and hear it speak. Also an optimizer, a cost-of-waiting chart, a life-in-weeks calendar and a live countdown clock. Also called a Monte Carlo life planner or scenario explorer.">
+<meta name="claude:search" content="A personal life simulator that replays a thousand possible futures for each life path you define, then forecasts what is likely to happen and suggests changes. Fan charts show the spread of outcomes; a quick start, English and Azerbaijani, a field of 1,000 dots shows every simulated life, sortable by fate, with a spin that picks the one that could be yours; you can chat with that future self and hear it speak. Also an optimizer, a cost-of-waiting chart, a life-in-weeks calendar and a live countdown clock. Also called a Monte Carlo life planner or scenario explorer.">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link href="https://fonts.googleapis.com/css2?family=Spectral:wght@500;600&family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
 <style>
@@ -51,6 +51,10 @@ pre,.scroll{overflow-x:auto}
 .st{font-size:13px;color:#e6e8ff;margin-right:6px;white-space:nowrap}
 .clock{margin:14px 0 0;max-width:70ch;font-variant-numeric:tabular-nums;font-weight:500;color:#fff}
 .clock a{color:#fff}
+.lng{display:inline-flex;border:1px solid rgba(255,255,255,.45);border-radius:10px;overflow:hidden}
+.acts .lng button{border:0;border-radius:0;min-width:44px;padding:0 10px}
+.acts button.on{background:#fff;color:var(--hero);border-color:#fff}
+body.simple .adv{display:none!important}
 </style>
 <header class="hero band">
   <div class="wrap hrow">
@@ -61,12 +65,52 @@ pre,.scroll{overflow-x:auto}
     </div>
     <div class="acts">
       <span id="st" class="st">Loading your saved futures…</span>
+      <span class="lng" role="group" aria-label="Language"><button data-lang="en">EN</button><button data-lang="az">AZ</button></span>
+      <button id="qsopen">Quick start</button>
+      <button id="view">Show all tools</button>
       <button id="undo" disabled>Undo</button>
       <button id="reroll">Reroll luck</button>
       <button id="reset">Reset</button>
     </div>
   </div>
 </header>
+
+<style>
+.qs{background:var(--panel);border-bottom:1px solid var(--line)}
+.qhead{display:flex;justify-content:space-between;align-items:flex-start;gap:16px}
+.qhead h2{font-size:clamp(28px,3.4vw,40px)}
+.steps{list-style:none;margin:20px 0;padding:0;display:grid;grid-template-columns:minmax(0,1fr);gap:22px}
+@media(min-width:960px){.steps{grid-template-columns:minmax(0,1.9fr) minmax(0,1fr) minmax(0,.8fr)}}
+.steps>li{display:flex;gap:12px;align-items:flex-start}
+.steps>li>div{flex:1}
+.n{flex:none;width:34px;height:34px;border-radius:50%;background:var(--hero);color:#fff;display:grid;place-items:center;font-weight:700}
+.steps b.q{display:block;font-size:17px;margin:4px 0 10px}
+.pcards{display:grid;grid-template-columns:repeat(auto-fit,minmax(9em,1fr));gap:8px}
+.pc{min-height:88px;text-align:left;display:flex;flex-direction:column;justify-content:space-between;gap:6px;padding:12px;border:2px solid var(--line);border-top:6px solid var(--pc);border-radius:12px;transition:transform .15s}
+.pc:hover{transform:translateY(-2px);border-color:var(--pc)}
+.pc.on{border-color:var(--pc);background:color-mix(in srgb,var(--pc) 14%,var(--bg))}
+.pc b{font-size:16px}
+.pc span{font-size:13px;color:var(--mut);font-weight:400}
+.qh{display:flex;align-items:baseline;gap:10px}
+.qh output{font-family:Spectral,Georgia,serif;font-size:46px;font-weight:600;line-height:1}
+#qbirth{width:8em;min-height:48px;font-size:18px;border:1px solid var(--line);border-radius:10px;padding:0 12px;background:var(--bg)}
+.go{min-height:58px;font-size:18px;padding:0 32px;border-radius:14px}
+.ghost{background:transparent}
+@keyframes shake{0%,100%{transform:none}20%{transform:translateX(-8px)}40%{transform:translateX(7px)}60%{transform:translateX(-5px)}80%{transform:translateX(3px)}}
+.shake{animation:shake .5s}
+#fx{pointer-events:none;z-index:1}
+</style>
+<section class="band qs" id="qs">
+  <div class="wrap">
+    <div class="qhead"><h2>Start here: your future in 3 taps</h2><button id="qsx" class="ghost">Hide</button></div>
+    <ol class="steps">
+      <li><span class="n">1</span><div><b class="q">Pick the future you want</b><div class="pcards" id="pcards"></div></div></li>
+      <li><span class="n">2</span><div><b class="q">How many free hours a week can you give it?</b><div class="qh"><output id="qho">20</output><span>h a week</span></div><input type="range" id="qhours" min="5" max="40" step="1" value="20" aria-label="Free hours a week"></div></li>
+      <li><span class="n">3</span><div><b class="q">When were you born?</b><input type="number" id="qbirth" min="1930" max="2025" placeholder="e.g. 1992" inputmode="numeric" aria-label="Birth year"><p class="note">Optional. It starts your life clock.</p></div></li>
+    </ol>
+    <button id="qgo" class="dk go">Show me my future</button>
+  </div>
+</section>
 
 <style>
 .tabsb{border-bottom:1px solid var(--line);padding-block:14px}
@@ -161,7 +205,7 @@ td .dot{margin-right:8px;vertical-align:-1px}
       <div class="seg" id="lmode" role="group" aria-label="Arrange lives"><button data-l="fate" class="on">By what happened</button><button data-l="score">By final score</button></div>
     </div>
     <div class="lgrid">
-      <div class="lfig" id="lfig"><canvas id="lc" aria-label="One dot per simulated life"></canvas><div class="tip" id="tip" hidden></div></div>
+      <div class="lfig" id="lfig"><canvas id="lc" aria-label="One dot per simulated life"></canvas><canvas id="fx" aria-hidden="true"></canvas><div class="tip" id="tip" hidden></div></div>
       <div>
         <ul class="leg" id="leg"></ul>
         <button id="spin" class="dk spin">Spin: which life is yours?</button>
@@ -361,7 +405,7 @@ td .dot{margin-right:8px;vertical-align:-1px}
 .pr.cur{font-weight:600}
 .wait{color:var(--mut);font-size:14px}
 </style>
-<section class="band">
+<section class="band adv">
   <div class="wrap two">
     <div>
       <h2>What moves this future most</h2>
@@ -440,13 +484,13 @@ details li{margin:6px 0}
         <div id="wts"></div>
       </div>
     </div>
-    <div class="evt">
+    <div class="evt adv">
       <h2>Life events</h2>
       <p class="sub">Things that may or may not happen in any given year. Change the odds, change what they do, or add your own.</p>
       <div class="scroll"><table id="evt"></table></div>
       <div class="row2"><button id="addev">Add event</button></div>
     </div>
-    <details>
+    <details class="adv">
       <summary>How the model works</summary>
       <ul>
         <li>Each future steps forward one year at a time. Your habits move each area a little every year, with random noise on top, and chance events can hit in any year.</li>
@@ -465,6 +509,26 @@ details li{margin:6px 0}
 {
 const $=q=>document.querySelector(q);
 const esc=v=>String(v).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+let LANG='en';try{const l=localStorage.getItem('futuresim.lang');LANG=l||((navigator.language||'').toLowerCase().startsWith('az')?'az':'en')}catch(e){}
+const AZ={"Future simulator": "Gələcək simulyatoru", "Choose a path and the habits you'll keep. Every change replays 1,000 versions of the coming years, chance events included, then tells you what is likely to happen and what would change it.": "Bir yol və saxlayacağın vərdişləri seç. Hər dəyişiklik gələn illərin 1000 versiyasını, təsadüfi hadisələrlə birlikdə yenidən oynayır, sonra nəyin baş verəcəyini və bunu nəyin dəyişəcəyini göstərir.", "Loading your saved futures…": "Saxlanmış gələcəklərin yüklənir…", "Undo": "Geri al", "Reroll luck": "Bəxti yenidən at", "Reset": "Sıfırla", "Confirm reset": "Sıfırlamanı təsdiqlə", "Quick start": "Sürətli başla", "Hide": "Gizlət", "Years ahead": "Neçə il irəli", "Until you set your own, the starting point and example paths are estimates that show the tool working. Set yours under \"Where you are today\".": "Öz rəqəmlərini qoyana qədər başlanğıc nöqtə və nümunə yollar alətin necə işlədiyini göstərən təxminlərdir. Özününkünü \"Bu gün haradasan\" bölməsində qur.", "By what happened": "Nə baş verdiyinə görə", "By final score": "Son xala görə", "Spin: which life is yours?": "Fırlat: hansı həyat sənindir?", "The forecast": "Proqnoz", "The cost of waiting": "Gözləməyin qiyməti", "Suggestions": "Təkliflər", "The best plan within your free time": "Boş vaxtına sığan ən yaxşı plan", "Ask Claude for a written forecast": "Claude-dan yazılı proqnoz istə", "Measuring…": "Ölçülür…", "Every future, from best to worst": "Hər gələcək, ən yaxşıdan ən pisə", "A letter from this future you": "Bu gələcək səndən məktub", "A day in your life at the horizon": "Üfüqdəki həyatından bir gün", "Your front page at the horizon": "Üfüqdəki qəzetinin birinci səhifəsi", "Write it": "Yaz", "Read it aloud": "Səsli oxu", "Stop": "Dayandır", "Talk to your future self": "Gələcək özünlə danış", "Your future self remembers everything that happened in this one life, year by year. Ask what it was like. Spin above, or pick a future, to talk to a different you.": "Gələcək sən bu həyatda il-il baş verən hər şeyi xatırlayır. Necə keçdiyini soruş. Başqa bir sənlə danışmaq üçün yuxarıda fırlat və ya bir gələcək seç.", "What do you regret most?": "Ən çox nəyə peşmansan?", "Was it worth it?": "Buna dəydimi?", "What should I do tomorrow morning?": "Sabah səhər nə edim?", "What did I get wrong about next year?": "Gələn il haqqında nədə yanılıram?", "Hear the replies out loud": "Cavabları səsli eşit", "Talking to your future self works in the claude.ai version of this page.": "Gələcək özünlə danışmaq bu səhifənin claude.ai versiyasında işləyir.", "Ask your future self anything": "Gələcək özündən istədiyini soruş", "Message to your future self": "Gələcək özünə mesaj", "Send": "Göndər", "Same luck, two lives": "Eyni bəxt, iki həyat", "What moves this future most": "Bu gələcəyi ən çox nə dəyişir", "Median life score at the horizon when you change one habit and keep everything else the same.": "Bir vərdişi dəyişib qalan hər şeyi saxlayanda üfüqdəki median həyat xalı.", "less of it": "az olanda", "more of it": "çox olanda", "Same habits, different path": "Eyni vərdişlər, başqa yol", "The selected path's habits, run through every career path. Each bar covers the middle half of outcomes, and the thin line stretches from the worst 10% to the best 10%.": "Seçilmiş yolun vərdişləri hər karyera yolunda sınanır. Hər zolaq nəticələrin orta yarısını, nazik xətt isə ən pis 10%-dən ən yaxşı 10%-ə qədər aralığı göstərir.", "Your life in weeks": "Həyatın həftələrlə", "Every square is one week. Each column is a year of your life, from birth on the left to about 81 on the right, roughly the average lifespan for men in Italy.": "Hər kvadrat bir həftədir. Hər sütun həyatının bir ilidir: solda doğum, sağda təxminən 81 yaş, yəni İtaliyada kişilərin orta ömrü.", "Birth year": "Doğum ili", "e.g. 1992": "məs. 1992", "lived": "yaşanıb", "the years this simulator covers": "simulyatorun əhatə etdiyi illər", "still ahead": "hələ qabaqda", "Where you are today": "Bu gün haradasan", "Score each area out of 100 as honestly as you can. Runway is how many months your savings would cover your costs.": "Hər sahəni 100 üzərindən mümkün qədər dürüst qiymətləndir. Ehtiyat yığımlarının xərclərini neçə ay ödəyəcəyini göstərir.", "How you live today": "Bu gün necə yaşayırsan", "Your real habits now. These drive \"carrying on as you are\", the cost of waiting, and the first lane of \"Same luck, two lives\".": "İndiki real vərdişlərin. \"Belə davam etsən\" ssenarisi, gözləməyin qiyməti və \"Eyni bəxt, iki həyat\"ın birinci zolağı bunlara əsaslanır.", "What matters to you": "Sənin üçün nə vacibdir", "These weights turn every future into one life score. Free hours cap what the best-plan search may ask of you.": "Bu çəkilər hər gələcəyi bir həyat xalına çevirir. Boş saatlar ən yaxşı plan axtarışının səndən nə qədər vaxt istəyə biləcəyini məhdudlaşdırır.", "Life events": "Həyat hadisələri", "Things that may or may not happen in any given year. Change the odds, change what they do, or add your own.": "Hər hansı ildə baş verə də bilən, verməyə də bilən şeylər. Ehtimalı və təsirini dəyiş, ya da öz hadisəni əlavə et.", "Add event": "Hadisə əlavə et", "How the model works": "Model necə işləyir", "New path": "Yeni yol", "Duplicate": "Kopyala", "Delete": "Sil", "chart": "qrafikdə", "Path name": "Yolun adı", "Career path": "Karyera yolu", "Relocate abroad in year one": "Birinci il xaricə köç", "Stay in current job": "İndiki işində qal", "Land a remote role abroad": "Xaricdə uzaqdan iş tap", "Go freelance (B2B)": "Frilans ol (B2B)", "Pivot to AI engineering": "Süni intellekt mühəndisliyinə keç", "Build your own product": "Öz məhsulunu qur", "Keep your current role. Low risk and slow growth, and meaning tends to fade.": "İndiki vəzifəndə qal. Risk azdır, artım yavaşdır, məna isə get-gedə solur.", "Apply to remote jobs while employed. Once you land one: better pay and faster growth.": "İşləyə-işləyə uzaqdan işlərə müraciət et. Birini tapanda: daha yaxşı maaş və daha sürətli inkişaf.", "Contract for foreign clients. Highest pay per month, with gaps between contracts.": "Xarici müştərilərlə müqavilə ilə işlə. Aylıq ən yüksək gəlir, amma müqavilələr arasında boşluqlar olur.", "Heavy upskilling, then an AI engineering role. Learning hours count 40% more.": "Ciddi öyrənmə, sonra süni intellekt mühəndisi vəzifəsi. Öyrənmə saatları 40% çox sayılır.", "Keep the job and build on the side, for example the indoor navigation idea. Traction is rare, but it changes everything.": "İşi saxla və yanında öz məhsulunu qur, məsələn, bina daxili naviqasiya ideyası. Uğur nadirdir, amma hər şeyi dəyişir.", "Landed a remote role": "Uzaqdan iş tapdın", "Signed a long-term B2B client": "Uzunmüddətli B2B müştəri ilə müqavilə bağladın", "Hired as an AI engineer": "Süni intellekt mühəndisi kimi işə götürüldün", "Product found paying customers": "Məhsul ödəyən müştərilər tapdı", "Career": "Karyera", "Skills": "Bacarıqlar", "Health & energy": "Sağlamlıq və enerji", "Relationships": "Münasibətlər", "Meaning": "Məna", "Savings runway": "Maliyyə ehtiyatı", "Money": "Pul", "Life score": "Həyat xalı", "Health": "Sağlamlıq", "Runway": "Ehtiyat", "Learning": "Öyrənmə", "Training": "İdman", "Side project": "Yan layihə", "Time with people": "İnsanlarla vaxt", "Savings rate": "Qənaət dərəcəsi", "Invested": "İnvestisiya", "Job applications": "İş müraciətləri", "h/week": "saat/həftə", "sessions/week": "dəfə/həftə", "% of pay": "% maaşdan", "% of savings": "% qənaətdən", "per week": "həftədə", "months": "ay", "weight": "çəki", "Free hours": "Boş saatlar", "Ends current job": "İndiki işi bitirir", "Market crash": "Bazar çöküşü", "Boosts job search": "İş axtarışını gücləndirir", "Event": "Hadisə", "Chance / year": "Şans / il", "Runway (mo)": "Ehtiyat (ay)", "Special": "Xüsusi", "Remove": "Sil", "Laid off or contract ended": "İşdən çıxarıldın və ya müqavilə bitdi", "Promotion or raise": "Vəzifə və ya maaş artımı", "Health setback": "Sağlamlıq problemi", "Lucky referral": "Uğurlu tövsiyə", "Family milestone": "Ailədə mühüm hadisə", "Big unexpected expense": "Böyük gözlənilməz xərc", "Burnout": "Tükənmə", "Moved abroad": "Xaricə köçdün", "Months without a contract": "Müqaviləsiz aylar", "Moving abroad": "Xaricə köçmək", "Not moving abroad": "Xaricə köçməmək", "Drift": "Axınla get", "AI pivot": "Süni intellektə keçid", "Remote hunt": "Uzaqdan iş axtarışı", "Build the product": "Məhsulu qur", "Best plan": "Ən yaxşı plan", "My plan": "Mənim planım", "Path": "Yol", "Likely range": "Ehtimal aralığı", "Better than now": "İndikindən yaxşı", "Breakthrough": "Uğur", "Runway 2+ yrs": "Ehtiyat 2+ il", "Burnout at least once": "Ən azı bir tükənmə", "Runway of 2+ years": "2+ il ehtiyat", "Best 5%": "Ən yaxşı 5%", "Good": "Yaxşı", "Typical": "Tipik", "Rough": "Çətin", "Worst 5%": "Ən pis 5%", "Roll a random one": "Təsadüfi birini at", "A quiet year, so habits did the work": "Sakit il, işi vərdişlər gördü", "The black tick marks today.": "Qara xətt bu günü göstərir.", "Carrying on as today": "Bugünkü kimi davam etsən", "Start now": "İndi başla", "This path is how you live today, so waiting changes nothing. Pick another path to see what delay costs.": "Bu yol elə bugünkü həyatındır, ona görə gözləmək heç nəyi dəyişmir. Gecikmənin qiymətini görmək üçün başqa yol seç.", "Same path, but you keep living as you do today for the first few years before you start.": "Eyni yol, amma başlamazdan əvvəl ilk bir neçə il bugünkü kimi yaşayırsan.", "typical future": "tipik gələcək", "bad-case future": "pis ssenari", "Add as a new path": "Yeni yol kimi əlavə et", "Search again": "Yenidən axtar", "Learn 3 more hours a week": "Həftədə 3 saat çox öyrən", "Learn 3 fewer hours a week": "Həftədə 3 saat az öyrən", "Train one more session a week": "Həftədə bir dəfə çox idman et", "Train one session less a week": "Həftədə bir dəfə az idman et", "Give the side project 4 more hours a week": "Yan layihəyə həftədə 4 saat çox ayır", "Give the side project 4 fewer hours a week": "Yan layihəyə həftədə 4 saat az ayır", "Spend 3 more hours a week with people": "İnsanlarla həftədə 3 saat çox vaxt keçir", "Spend 3 fewer hours a week with people": "İnsanlarla həftədə 3 saat az vaxt keçir", "Save 10% more of your pay": "Maaşından 10% çox qənaət et", "Save 10% less of your pay": "Maaşından 10% az qənaət et", "Invest a quarter more of your savings": "Qənaətinin dörddə birini çox investisiya et", "Invest a quarter less of your savings": "Qənaətinin dörddə birini az investisiya et", "Send 4 more applications a week": "Həftədə 4 müraciət çox göndər", "Send 4 fewer applications a week": "Həftədə 4 müraciət az göndər", "risk": "risk", "now": "indi", "No single habit change moves this path much. Try another path or the best plan.": "Heç bir tək vərdiş dəyişikliyi bu yolu çox dəyişmir. Başqa yol və ya ən yaxşı planı sına.", "Saved in this browser": "Bu brauzerdə saxlanıldı", "Saving…": "Saxlanılır…", "Saved to your account": "Hesabında saxlanıldı", "Saved in this browser only": "Yalnız bu brauzerdə saxlanıldı", "Could not reach your saved futures": "Saxlanmış gələcəklərə çatmaq olmadı", "Thinking…": "Düşünür…", "Too many requests at once. Try again in a minute.": "Eyni anda çox sorğu. Bir dəqiqədən sonra yenidən cəhd et.", "Could not reach Claude right now.": "Hazırda Claude-a qoşulmaq olmadı.", "Enter your birth year to fill in the weeks you have lived.": "Yaşadığın həftələri doldurmaq üçün doğum ilini daxil et.", "Worst life": "Ən pis həyat", "Typical life": "Tipik həyat", "Best life": "Ən yaxşı həyat", "Today": "Bu gün", "Broke through and stayed well": "Uğur qazandı və sağlam qaldı", "Broke through, but burned out": "Uğur qazandı, amma tükəndi", "Burned out, no breakthrough": "Tükəndi, uğur olmadı", "Knocked about by bad luck": "Bəxtsizlikdən zərbə aldı", "Quiet, steady years": "Sakit, sabit illər", "Read its story": "Hekayəsini oxu", "Talk to this you": "Bu sənlə danış", "Too many messages at once. Wait a minute and try again.": "Eyni anda çox mesaj. Bir dəqiqə gözlə və yenidən cəhd et.", "Claude access was turned off for this page.": "Bu səhifə üçün Claude-a giriş söndürülüb.", "The line to the future dropped. Try again.": "Gələcəklə əlaqə kəsildi. Yenidən cəhd et.", "Start here: your future in 3 taps": "Buradan başla: gələcəyin 3 toxunuşla", "Pick the future you want": "İstədiyin gələcəyi seç", "How many free hours a week can you give it?": "Buna həftədə neçə boş saat ayıra bilərsən?", "h a week": "saat/həftə", "Free hours a week": "Həftəlik boş saatlar", "When were you born?": "Nə vaxt doğulmusan?", "Optional. It starts your life clock.": "İstəyə bağlı. Həyat saatını işə salır.", "Show me my future": "Gələcəyimi göstər", "Language": "Dil", "Fan chart of simulated futures": "Simulyasiya olunmuş gələcəklərin diaqramı", "Pick a future": "Gələcək seç", "Measure": "Ölçü", "Each future steps forward one year at a time. Your habits move each area a little every year, with random noise on top, and chance events can hit in any year.": "Hər gələcək il-il irəliləyir. Vərdişlərin hər il hər sahəni bir az dəyişir, üstəlik təsadüfi səs-küy var, və istənilən ildə təsadüfi hadisələr baş verə bilər.", "Learning builds skills, with diminishing returns near the top. Skills raise career growth and the odds of landing a new role. AI engineering counts learning hours 40% more.": "Öyrənmək bacarıqları artırır, amma zirvəyə yaxınlaşdıqca təsiri azalır. Bacarıqlar karyera artımını və yeni iş tapmaq şansını yüksəldir. Süni intellekt mühəndisliyində öyrənmə saatları 40% çox sayılır.", "Total weekly load (40 job hours plus learning and side project) above about 55 hours raises the chance of burnout, which hits health, meaning and relationships hard.": "Həftəlik ümumi yük (40 iş saatı, üstəgəl öyrənmə və yan layihə) təxminən 55 saatı keçəndə tükənmə ehtimalı artır və bu, sağlamlığa, mənaya və münasibətlərə ağır zərbə vurur.", "Remote, freelance and AI paths start in your current job. Each year, every application has a small chance of landing a role, and that chance grows with skills and career level. Own product: each year there's a chance of traction, which grows with side-project hours and skills.": "Uzaqdan iş, frilans və süni intellekt yolları indiki işindən başlayır. Hər il hər müraciətin kiçik bir uğur şansı var və bu şans bacarıqlar və karyera səviyyəsi ilə artır. Öz məhsulun: hər il müştəri tapmaq şansı var və bu, yan layihə saatları və bacarıqlarla artır.", "Runway grows with your savings rate and the pay of your current path. You spend about half of any pay rise, and the invested share earns about 6% a year, with large swings and occasional crashes.": "Ehtiyat qənaət dərəcən və yolunun maaşı ilə böyüyür. Hər maaş artımının təxminən yarısını xərcləyirsən, investisiya etdiyin hissə isə ildə təxminən 6% gəlir gətirir, böyük dalğalanmalar və arabir çöküşlərlə.", "The cost of waiting runs the same path, but you live as you do today for the first one, two or three years. The best-plan search tries 160 weekly plans within your free hours and keeps the one with the best mix of typical outcome (60%) and bad-case outcome (40%).": "Gözləməyin qiyməti eyni yolu sınayır, amma ilk bir, iki və ya üç il bugünkü kimi yaşayırsan. Ən yaxşı plan axtarışı boş saatlarına sığan 160 həftəlik planı sınayır və tipik nəticə (60%) ilə pis ssenari nəticəsinin (40%) ən yaxşı qarışığını verəni saxlayır.", "All rates are rough rules of thumb set by hand, not fitted to data. Use the results to compare paths, not as a prediction. Your setup is saved privately to your account.": "Bütün əmsallar əl ilə qoyulmuş təxmini qaydalardır, məlumatlara uyğunlaşdırılmayıb. Nəticələrdən yolları müqayisə etmək üçün istifadə et, proqnoz kimi yox. Ayarların hesabında gizli saxlanılır."};
+const tr=s=>LANG==='az'&&AZ[s]||s;
+const L=(en,az)=>LANG==='az'?az:en;
+const nm=s=>tr(s.name);
+const trEv=e=>{const b=', back to the start';return e.endsWith(b)?tr(e.slice(0,-b.length))+L(b,', yenidən başlanğıca'):tr(e)};
+const LOC=()=>LANG==='az'?'az-Latn-AZ':'en-US';
+const OUT=()=>LANG==='az'?' Write your whole answer in Azerbaijani (Latin script), natural and fluent.':'';
+const TOPT=()=>LANG==='az'?{voice:'rounded',language:'az'}:{voice:'rounded'};
+const ORIG=new WeakMap();
+function trNode(n){
+ if(n.nodeType===3){const p=n.parentNode;if(!p||p.nodeName==='SCRIPT'||p.nodeName==='STYLE')return;const v=n.nodeValue;let o=ORIG.get(n);
+  if(!o||(v!==o.en&&v!==o.az)){o={en:v,az:null};const k=v.trim();if(k&&AZ[k])o.az=v.replace(k,AZ[k]);ORIG.set(n,o)}
+  if(!o.az)return;const want=LANG==='az'?o.az:o.en;if(v!==want)n.nodeValue=want;return}
+ if(n.nodeType!==1)return;
+ for(const a of ['placeholder','aria-label']){if(!n.hasAttribute(a))continue;const cur=n.getAttribute(a);let en=n.getAttribute('data-en-'+a);
+  if(en===null||(cur!==en&&cur!==AZ[en])){en=cur;n.setAttribute('data-en-'+a,en)}const want=LANG==='az'&&AZ[en]?AZ[en]:en;if(cur!==want)n.setAttribute(a,want)}
+ for(const c of n.childNodes)trNode(c)}
+new MutationObserver(ms=>{for(const m of ms){if(m.type==='characterData')trNode(m.target);else m.addedNodes.forEach(trNode)}}).observe(document.body,{childList:true,subtree:true,characterData:true});
+
 const BASE=new Date().getFullYear();
 const N=1000,NS=400,NO=300,LIFE_EXP=81;
 const DIMS=['career','skill','health','bonds','meaning','runway'];
@@ -578,11 +642,11 @@ const sgn=v=>(v>=0?'+':'−')+Math.abs(v).toFixed(Math.abs(v)<10?1:0);
 
 /* ---------- render: tabs & controls ---------- */
 function renderTabs(){
- $('#tabs').innerHTML=S.sc.map(x=>`<div class="chip${x.id===S.sel?' on':''}"><button class="pick" data-id="${esc(x.id)}"><span class="dot" style="background:var(--c${x.c})"></span>${esc(x.name)}</button><label class="cmpl"><input type="checkbox" data-cmp="${esc(x.id)}"${x.cmp||x.id===S.sel?' checked':''}${x.id===S.sel?' disabled':''}>chart</label></div>`).join('')
+ $('#tabs').innerHTML=S.sc.map(x=>`<div class="chip${x.id===S.sel?' on':''}"><button class="pick" data-id="${esc(x.id)}"><span class="dot" style="background:var(--c${x.c})"></span>${esc(nm(x))}</button><label class="cmpl"><input type="checkbox" data-cmp="${esc(x.id)}"${x.cmp||x.id===S.sel?' checked':''}${x.id===S.sel?' disabled':''}>chart</label></div>`).join('')
  +`<button class="add" id="newp">New path</button><button id="dup">Duplicate</button><button id="del"${S.sc.length<2?' disabled':''}>Delete</button>`;
 }
 function slider(id,label,unit,min,max,step,val,off){return`<div class="sl${off?' off':''}"><div class="top"><label for="${id}">${label}</label><b><output id="${id}o">${val}</output> <span>${unit}</span></b></div><input type="range" id="${id}" min="${min}" max="${max}" step="${step}" value="${val}"${off?' disabled':''}></div>`}
-function hoursLine(){const s=selSc(),h=hoursOf(s);return`Asks <b>${Math.round(h)} h</b> of your ${S.budget} free hours a week${h>S.budget?', which is over budget':''}.`}
+function hoursLine(){const s=selSc(),h=hoursOf(s);return L(`Asks <b>${Math.round(h)} h</b> of your ${S.budget} free hours a week${h>S.budget?', which is over budget':''}.`,`Həftəlik ${S.budget} boş saatından <b>${Math.round(h)} saat</b> tələb edir${h>S.budget?', bu, büdcədən çoxdur':''}.`)}
 function renderCtrl(){
  const s=selSc(),P=PATHS[s.path];
  $('#ctrl').innerHTML=`<label class="f" for="nm">Path name</label><input type="text" id="nm" maxlength="40" value="${esc(s.name)}">
@@ -618,13 +682,13 @@ function runAll(){
 function drawChart(){
  const sv=$('#chart'),W=sv.clientWidth,Hh=sv.clientHeight;if(!W||!Hh)return;
  const narrow=W<520,mi=METRICS.indexOf(S.metric),H=S.H,list=shown(),sel=selSc();
- const L=narrow?30:40,R=narrow?78:156,T=14,B=28;
+ const ML=narrow?30:40,R=narrow?78:156,T=14,B=28;
  const bs={};let ymax=0;
  for(const x of list){if(!RES[x.id])continue;bs[x.id]=bands(RES[x.id],mi);if(S.metric==='runway')for(const q of bs[x.id])ymax=Math.max(ymax,q[4])}
  ymax=S.metric==='runway'?Math.max(12,Math.ceil(ymax/12)*12):100;
- const X=y=>L+(W-L-R)*y/H,Y=v=>T+(Hh-T-B)*(1-Math.max(0,Math.min(ymax,v))/ymax);
+ const X=y=>ML+(W-ML-R)*y/H,Y=v=>T+(Hh-T-B)*(1-Math.max(0,Math.min(ymax,v))/ymax);
  let g='';const step=ymax/4;
- for(let i=0;i<=4;i++){const v=i*step;g+=`<line class="gl" x1="${L}" x2="${W-R+4}" y1="${Y(v)}" y2="${Y(v)}"/><text class="tk" x="${L-6}" y="${Y(v)+4}" text-anchor="end">${Math.round(v)}</text>`}
+ for(let i=0;i<=4;i++){const v=i*step;g+=`<line class="gl" x1="${ML}" x2="${W-R+4}" y1="${Y(v)}" y2="${Y(v)}"/><text class="tk" x="${ML-6}" y="${Y(v)+4}" text-anchor="end">${Math.round(v)}</text>`}
  for(let y=0;y<=H;y++){if(narrow&&H>5&&y%2&&y!==H)continue;g+=`<text class="tk" x="${X(y)}" y="${Hh-8}" text-anchor="middle">${y===0?'Now':narrow?"'"+String(BASE+y).slice(2):BASE+y}</text>`}
  const area=(b,lo,hi)=>'M'+b.map((q,y)=>X(y)+','+Y(q[hi])).join('L')+'L'+b.map((q,y)=>X(y)+','+Y(q[lo])).reverse().join('L')+'Z';
  const labs=[];
@@ -632,23 +696,23 @@ function drawChart(){
   g+=`<path d="${area(b,0,4)}" fill="${c}" opacity="${isS?.13:.08}"/><path d="${area(b,1,3)}" fill="${c}" opacity="${isS?.22:.14}"/>`;
   if(isS){const r=RES[x.id];for(let i=0;i<40;i++){let d='';for(let y=0;y<=H;y++)d+=(y?'L':'M')+X(y)+','+Y(r.vals[mi][y*r.n+i]);g+=`<path d="${d}" fill="none" stroke="${c}" stroke-width="1" opacity=".18"/>`}}
   g+=`<path d="M${b.map((q,y)=>X(y)+','+Y(q[2])).join('L')}" fill="none" stroke="${c}" stroke-width="${isS?3.2:2.2}" stroke-linejoin="round"/>`;
-  labs.push({y:Y(b[H][2]),t:x.name,v:b[H][2],c,b:isS});
+  labs.push({y:Y(b[H][2]),t:nm(x),v:b[H][2],c,b:isS});
  }
  g+=`<circle cx="${X(0)}" cy="${Y(bs[sel.id]?bs[sel.id][0][2]:0)}" r="5" fill="var(--ink)"/>`;
  labs.sort((a,b)=>a.y-b.y);const gap=narrow?30:20;for(let i=1;i<labs.length;i++)if(labs[i].y<labs[i-1].y+gap)labs[i].y=labs[i-1].y+gap;
  const over=labs.length?labs[labs.length-1].y-(Hh-B-4):0;if(over>0)labs.forEach(l=>l.y-=over);
- const fmt=v=>S.metric==='runway'?v.toFixed(0)+' mo':Math.round(v);
+ const fmt=v=>S.metric==='runway'?v.toFixed(0)+L(' mo',' ay'):Math.round(v);
  for(const l of labs){const nm=l.t.length>(narrow?9:16)?l.t.slice(0,narrow?8:15)+'…':l.t;
   g+=narrow?`<text x="${W-R+8}" y="${l.y-2}" fill="${l.c}" font-weight="700">${fmt(l.v)}</text><text x="${W-R+8}" y="${l.y+13}" class="tk">${esc(nm)}</text>`
    :`<text x="${W-R+8}" y="${l.y+4}" fill="${l.c}" font-weight="${l.b?700:600}">${fmt(l.v)}<tspan class="tk" font-weight="500" dx="6">${esc(nm)}</tspan></text>`}
  sv.innerHTML=g;
- $('#cap').textContent=`${MN[S.metric]}, ${BASE+H}. Solid line: the median future. Dark band: the middle half of futures. Light band: all but the best and worst 10%. Thin lines: 40 individual futures of "${sel.name}".`;
+ $('#cap').textContent=L(`${MN[S.metric]}, ${BASE+H}. Solid line: the median future. Dark band: the middle half of futures. Light band: all but the best and worst 10%. Thin lines: 40 individual futures of "${sel.name}".`,`${tr(MN[S.metric])}, ${BASE+H}. Düz xətt: median gələcək. Tünd zolaq: gələcəklərin orta yarısı. Açıq zolaq: ən yaxşı və ən pis 10%-dən başqa hamısı. Nazik xətlər: "${nm(sel)}" yolunun 40 ayrı gələcəyi.`);
 }
 function renderTable(){
  const H=S.H;
- $('#tbl').innerHTML=`<thead><tr><th>Path</th><th>Life score ${BASE+H}</th><th>Likely range</th><th>Better than now</th><th>Breakthrough</th><th>Burnout</th><th>Runway 2+ yrs</th></tr></thead><tbody>`+
+ $('#tbl').innerHTML=`<thead><tr><th>Path</th><th>${L('Life score','Həyat xalı')} ${BASE+H}</th><th>Likely range</th><th>Better than now</th><th>Breakthrough</th><th>Burnout</th><th>Runway 2+ yrs</th></tr></thead><tbody>`+
  shown().slice().reverse().map(x=>{const r=RES[x.id];if(!r)return'';const d=r.med-r.life0;
-  return`<tr><td><span class="dot" style="background:var(--c${x.c})"></span>${esc(x.name)}</td><td data-l="Life score ${BASE+H}">${Math.round(r.med)} (${d>=0?'+':''}${Math.round(d)})</td><td data-l="Likely range">${Math.round(r.p10)}–${Math.round(r.p90)}</td><td data-l="Better than now">${pct(r.pBetter)}</td><td data-l="Breakthrough">${pct(r.pLand)}</td><td data-l="Burnout at least once">${pct(r.pBurn)}</td><td data-l="Runway of 2+ years">${pct(r.pRich)}</td></tr>`}).join('')+'</tbody>';
+  return`<tr><td><span class="dot" style="background:var(--c${x.c})"></span>${esc(nm(x))}</td><td data-l="${L('Life score','Həyat xalı')} ${BASE+H}">${Math.round(r.med)} (${d>=0?'+':''}${Math.round(d)})</td><td data-l="${tr('Likely range')}">${Math.round(r.p10)}–${Math.round(r.p90)}</td><td data-l="${tr('Better than now')}">${pct(r.pBetter)}</td><td data-l="${tr('Breakthrough')}">${pct(r.pLand)}</td><td data-l="${tr('Burnout at least once')}">${pct(r.pBurn)}</td><td data-l="${tr('Runway of 2+ years')}">${pct(r.pRich)}</td></tr>`}).join('')+'</tbody>';
 }
 
 /* ---------- forecast ---------- */
@@ -666,19 +730,21 @@ function drivers(r){
 function renderForecast(){
  const s=selSc(),r=RES[s.id],P=PATHS[s.path],H=S.H,Y=BASE+H;if(!r||!BASE_RES)return;
  const d=r.med-r.life0,vb=r.med-BASE_RES.med;
- $('#fh').textContent=`The forecast for "${s.name}"`;
- $('#verdict').textContent=`Most likely, by ${Y} your life score is ${Math.round(r.med)}, against ${Math.round(r.life0)} today (${sgn(d)}). `+
-  (Math.abs(vb)<1?`That's about where carrying on as you are would leave you.`:`That's ${Math.round(Math.abs(vb))} point${Math.round(Math.abs(vb))===1?'':'s'} ${vb>0?'better':'worse'} than carrying on as you are.`);
+ const VAZ={remote:'uzaqdan iş tapacaqsan',freelance:'uzunmüddətli B2B müştəri tapacaqsan',ai:'süni intellekt mühəndisi kimi işə düzələcəksən',product:'məhsulun üçün ödəyən müştərilər tapacaqsan'};
+ $('#fh').textContent=L(`The forecast for "${s.name}"`,`"${nm(s)}" üçün proqnoz`);
+ const pts=Math.round(Math.abs(vb));
+ $('#verdict').textContent=L(`Most likely, by ${Y} your life score is ${Math.round(r.med)}, against ${Math.round(r.life0)} today (${sgn(d)}). `+(Math.abs(vb)<1?`That's about where carrying on as you are would leave you.`:`That's ${pts} point${pts===1?'':'s'} ${vb>0?'better':'worse'} than carrying on as you are.`),
+  `Çox güman ki, ${Y} ilində həyat xalın ${Math.round(r.med)} olacaq (bu gün ${Math.round(r.life0)}, fərq ${sgn(d)}). `+(Math.abs(vb)<1?`Bu, bugünkü kimi davam etsən çatacağın yerlə təxminən eynidir.`:`Bu, bugünkü kimi davam etməkdən ${pts} xal ${vb>0?'yaxşıdır':'pisdir'}.`));
  const items=[];
  if(P.land){const ly=[...r.landY].filter(x=>x>0).sort((a,b)=>a-b);const my=ly.length?BASE+ly[Math.floor(ly.length/2)]:null;
-  items.push([pct(r.pLand),`chance you ${P.verb} by ${Y}${my?`, most likely in ${my}`:''}.`])}
- items.push([pct(1-r.pBetter),`chance you end up worse off than you are today.`]);
+  items.push([pct(r.pLand),L(`chance you ${P.verb} by ${Y}${my?`, most likely in ${my}`:''}.`,`ehtimalla ${Y} ilinə qədər ${VAZ[s.path]}${my?`, çox güman ki, ${my} ilində`:''}.`)])}
+ items.push([pct(1-r.pBetter),L(`chance you end up worse off than you are today.`,`ehtimalla bugünkündən pis vəziyyətdə olacaqsan.`)]);
  let ry=1;for(let y=2;y<=H;y++)if(r.burnY[y]>r.burnY[ry])ry=y;
- items.push([pct(r.pBurn),`chance of at least one burnout${r.pBurn>.02?`, with the risk highest in ${BASE+ry}`:''}.`]);
- const mr=medAt(r,6,H);items.push([Math.round(mr)+' mo',`savings runway in a typical future in ${Y} (${S.start.runway} months today).`]);
+ items.push([pct(r.pBurn),L(`chance of at least one burnout${r.pBurn>.02?`, with the risk highest in ${BASE+ry}`:''}.`,`ehtimalla ən azı bir dəfə tükənəcəksən${r.pBurn>.02?`, risk ən çox ${BASE+ry} ilindədir`:''}.`)]);
+ const mr=medAt(r,6,H);items.push([Math.round(mr)+L(' mo',' ay'),L(`savings runway in a typical future in ${Y} (${S.start.runway} months today).`,`${Y} ilində tipik gələcəkdə maliyyə ehtiyatın (bu gün ${S.start.runway} ay).`)]);
  const dr=drivers(r);
- if(dr.worst)items.push([pct(dr.worst.fb),`of your worst futures include "${dr.worst.e}", against ${pct(dr.worst.fa)} of all of them. That's the thing to guard against.`]);
- if(dr.best)items.push([pct(dr.best.ft),`of your best futures include "${dr.best.e}", against ${pct(dr.best.fa)} overall.`]);
+ if(dr.worst)items.push([pct(dr.worst.fb),L(`of your worst futures include "${dr.worst.e}", against ${pct(dr.worst.fa)} of all of them. That's the thing to guard against.`,`ən pis gələcəklərində "${trEv(dr.worst.e)}" var, bütün gələcəklərdə isə ${pct(dr.worst.fa)}. Qorunmalı olduğun şey budur.`)]);
+ if(dr.best)items.push([pct(dr.best.ft),L(`of your best futures include "${dr.best.e}", against ${pct(dr.best.fa)} overall.`,`ən yaxşı gələcəklərində "${trEv(dr.best.e)}" var, ümumilikdə isə ${pct(dr.best.fa)}.`)]);
  $('#preds').innerHTML=items.map(([a,b])=>`<li><b>${esc(a)}</b><span>${esc(b)}</span></li>`).join('');
 }
 function renderWait(){
@@ -687,10 +753,10 @@ function renderWait(){
  const rows=[];for(let d=0;d<=maxD;d++)rows.push({d,m:simulate(s,NS,false,d).med});
  const step=rows.length>1?(rows[0].m-rows[rows.length-1].m)/(rows.length-1):0;
  $('#wsub').textContent=same?`This path is how you live today, so waiting changes nothing. Pick another path to see what delay costs.`:`Same path, but you keep living as you do today for the first few years before you start.`;
- $('#wbig').textContent=same||rows.length<2?'—':`${step>=0?'−':'+'}${Math.abs(step).toFixed(1)} a year`;
+ $('#wbig').textContent=same||rows.length<2?'—':L(`${step>=0?'−':'+'}${Math.abs(step).toFixed(1)} a year`,`ildə ${step>=0?'−':'+'}${Math.abs(step).toFixed(1)}`);
  $('#wbig').title='Change in median life score for each year you wait';
  const mx=Math.max(...rows.map(x=>x.m),1);
- $('#wbars').innerHTML=(same?'':rows.map(x=>`<div class="wr"><span>${x.d===0?'Start now':`Wait ${x.d} yr${x.d>1?'s':''}`}</span><div class="tr"><div class="fl" style="width:${x.m/mx*100}%;background:var(--c${x.d===0?s.c:1});opacity:${1-x.d*.18}"></div></div><b>${Math.round(x.m)}</b></div>`).join(''))+`<p class="note">Median life score in ${BASE+H}.${H<2?' Look further than one year ahead to see this.':''}</p>`;
+ $('#wbars').innerHTML=(same?'':rows.map(x=>`<div class="wr"><span>${x.d===0?'Start now':L(`Wait ${x.d} yr${x.d>1?'s':''}`,`${x.d} il gözlə`)}</span><div class="tr"><div class="fl" style="width:${x.m/mx*100}%;background:var(--c${x.d===0?s.c:1});opacity:${1-x.d*.18}"></div></div><b>${Math.round(x.m)}</b></div>`).join(''))+`<p class="note">${L(`Median life score in ${BASE+H}.`,`${BASE+H} ilində median həyat xalı.`)}${H<2?L(' Look further than one year ahead to see this.',' Bunu görmək üçün bir ildən uzağa bax.'):''}</p>`;
  WAIT=same?0:Math.max(0,step);tick();
  return same?0:step;
 }
@@ -703,10 +769,10 @@ function renderSugs(step){
   if(x.b>.8&&x.b>=x.a)moves.push([ph[0],x.b]);
   else if(x.a>.8)moves.push([ph[1],x.a])}
  moves.sort((a,b)=>b[1]-a[1]);for(const m of moves.slice(0,3))out.push([m[0],'+'+m[1].toFixed(1),'']);
- if(r&&r.pBurn>.25)out.push([`Burnout shows up in ${pct(r.pBurn)} of futures. Protect sleep and training before adding hours.`,'risk','neg']);
- if(hoursOf(s)>S.budget)out.push([`This plan needs ${Math.round(hoursOf(s))} h a week, more than the ${S.budget} you have. Something will give.`,'risk','neg']);
- if(step>1)out.push([`Start this week: each year of delay costs about ${step.toFixed(1)} points.`,'now','']);
- if(r&&r.pLand!=null&&r.pLand<.35&&USES_APPS[s.path])out.push([`Only ${pct(r.pLand)} of futures land the role. Raise skills or applications.`,'risk','neg']);
+ if(r&&r.pBurn>.25)out.push([L(`Burnout shows up in ${pct(r.pBurn)} of futures. Protect sleep and training before adding hours.`,`Tükənmə gələcəklərin ${pct(r.pBurn)} hissəsində görünür. Saat əlavə etməzdən əvvəl yuxunu və idmanı qoru.`),'risk','neg']);
+ if(hoursOf(s)>S.budget)out.push([L(`This plan needs ${Math.round(hoursOf(s))} h a week, more than the ${S.budget} you have. Something will give.`,`Bu plan həftədə ${Math.round(hoursOf(s))} saat tələb edir, səndə isə cəmi ${S.budget} saat var. Nəsə pozulacaq.`),'risk','neg']);
+ if(step>1)out.push([L(`Start this week: each year of delay costs about ${step.toFixed(1)} points.`,`Bu həftə başla: hər il gecikmə təxminən ${step.toFixed(1)} xala başa gəlir.`),'now','']);
+ if(r&&r.pLand!=null&&r.pLand<.35&&USES_APPS[s.path])out.push([L(`Only ${pct(r.pLand)} of futures land the role. Raise skills or applications.`,`Gələcəklərin yalnız ${pct(r.pLand)} hissəsində iş tapılır. Bacarıqları və ya müraciətləri artır.`),'risk','neg']);
  if(!out.length)out.push(['No single habit change moves this path much. Try another path or the best plan.','','']);
  $('#sugs').innerHTML=out.map(([t,v,c])=>`<li><span>${esc(t)}</span><b class="${c}">${esc(v)}</b></li>`).join('');
 }
@@ -719,7 +785,7 @@ function runOpt(){
  const startR=simulate(s,NO,false),startJ=robust(startR);
  let best={...s},bestR=startR,bestJ=hoursOf(s)<=S.budget?startJ:-1e9;
  const paths=Object.keys(PATHS),total=160,rand=rng(seedSave*31+7);let it=0;
- $('#osub').textContent=`Searching weekly plans that fit in ${S.budget} free hours…`;$('#opt').innerHTML='';$('#oprog').style.width='0';
+ $('#osub').textContent=L(`Searching weekly plans that fit in ${S.budget} free hours…`,`${S.budget} boş saata sığan həftəlik planlar axtarılır…`);$('#opt').innerHTML='';$('#oprog').style.width='0';
  const tick=()=>{if(tok!==optTok||S.sel!==sel||S.seed!==seedSave)return;
   for(let k=0;k<10&&it<total;k++,it++){
    const c={...(it<30||bestJ<0?s:best)};
@@ -738,11 +804,11 @@ function runOpt(){
 function showOpt(){
  const s=selSc();if(!BEST)return;const b=BEST.plan,diffs=[];
  if(b.path!==s.path)diffs.push(['Path',PATHS[s.path].n,PATHS[b.path].n]);
- for(const l of LEV){if(l[0]==='apps'&&!USES_APPS[b.path])continue;if(b[l[0]]!==s[l[0]])diffs.push([l[1],s[l[0]]+' '+l[2],b[l[0]]+' '+l[2]])}
+ for(const l of LEV){if(l[0]==='apps'&&!USES_APPS[b.path])continue;if(b[l[0]]!==s[l[0]])diffs.push([l[1],s[l[0]]+' '+tr(l[2]),b[l[0]]+' '+tr(l[2])])}
  $('#oprog').style.width='100%';
- if(!diffs.length||BEST.gain<.5){$('#osub').textContent=`Within ${S.budget} free hours a week, none of the 160 plans tried beats this one by much. It's already close to the best.`;$('#opt').innerHTML='';return}
- $('#osub').textContent=`The best of 160 plans that fit in ${S.budget} free hours, judged on typical and bad-case outcomes together.`;
- $('#opt').innerHTML=`<div class="cmp"><div><b>${sgn(BEST.r.med-BEST.startR.med)}</b><span>typical future</span></div><div><b>${sgn(BEST.r.p10-BEST.startR.p10)}</b><span>bad-case future</span></div><div><b>${pct(BEST.r.pBurn)}</b><span>burnout (now ${pct(BEST.startR.pBurn)})</span></div></div>
+ if(!diffs.length||BEST.gain<.5){$('#osub').textContent=L(`Within ${S.budget} free hours a week, none of the 160 plans tried beats this one by much. It's already close to the best.`,`Həftədə ${S.budget} boş saat daxilində sınanan 160 plandan heç biri bunu xeyli üstələmir. Bu plan artıq ən yaxşıya yaxındır.`);$('#opt').innerHTML='';return}
+ $('#osub').textContent=L(`The best of 160 plans that fit in ${S.budget} free hours, judged on typical and bad-case outcomes together.`,`${S.budget} boş saata sığan 160 plandan ən yaxşısı, tipik və pis ssenari nəticələri birlikdə nəzərə alınıb.`);
+ $('#opt').innerHTML=`<div class="cmp"><div><b>${sgn(BEST.r.med-BEST.startR.med)}</b><span>typical future</span></div><div><b>${sgn(BEST.r.p10-BEST.startR.p10)}</b><span>bad-case future</span></div><div><b>${pct(BEST.r.pBurn)}</b><span>${L('burnout','tükənmə')} (${L('now','indi')} ${pct(BEST.startR.pBurn)})</span></div></div>
  <ul class="sl2">${diffs.map(([a,f,t])=>`<li><span>${esc(a)}</span><span>${esc(f)} → <b>${esc(t)}</b></span></li>`).join('')}</ul>
  <div class="row2"><button id="adopt" class="dk">Add as a new path</button><button id="rerun">Search again</button></div>`;
 }
@@ -752,13 +818,13 @@ function renderSlow(){
  for(const l of LEV){if(l[0]==='apps'&&!USES_APPS[s.path])continue;
   const lo=Math.max(l[3],s[l[0]]-l[6]),hi=Math.min(l[4],s[l[0]]+l[6]);
   const a=lo===s[l[0]]?0:simulate({...s,[l[0]]:lo},NS,false).med-base,b=hi===s[l[0]]?0:simulate({...s,[l[0]]:hi},NS,false).med-base;
-  rows.push({t:`${l[1]} ±${l[6]}`,label:l[1],a,b})}
+  rows.push({t:`${tr(l[1])} ±${l[6]}`,label:l[1],a,b})}
  const ab=simulate({...s,abroad:!s.abroad},NS,false).med-base;
  rows.push({t:s.abroad?'Not moving abroad':'Moving abroad',a:0,b:ab,flip:true});
  rows.sort((x,y)=>Math.max(Math.abs(y.a),Math.abs(y.b))-Math.max(Math.abs(x.a),Math.abs(x.b)));SENS=rows;
  const mx=Math.max(1,...rows.map(r=>Math.max(Math.abs(r.a),Math.abs(r.b))));
  const Pp=v=>50+v/mx*46,f=v=>(v>=0?'+':'')+v.toFixed(1);
- $('#ssub').textContent=`How the median life score of "${s.name}" in ${BASE+S.H} (now ${Math.round(base)}) shifts when you change one habit and keep everything else the same.`;
+ $('#ssub').textContent=L(`How the median life score of "${s.name}" in ${BASE+S.H} (now ${Math.round(base)}) shifts when you change one habit and keep everything else the same.`,`"${nm(s)}" yolunun ${BASE+S.H} ilindəki median həyat xalı (indi ${Math.round(base)}) bir vərdişi dəyişib qalan hər şeyi saxlayanda belə dəyişir.`);
  $('#sens').innerHTML=rows.map(r=>`<div class="sr"><span>${esc(r.t)}</span><div class="ax"><div class="sg" style="left:${Math.min(Pp(r.a),Pp(r.b))}%;width:${Math.abs(Pp(r.a)-Pp(r.b))}%"></div>${r.flip?'':`<div class="d" style="left:${Pp(r.a)}%"></div>`}<div class="d hi" style="left:${Pp(r.b)}%"></div></div><b>${r.flip?f(r.b):f(r.a)+' / '+f(r.b)}</b></div>`).join('');
  const pr=Object.keys(PATHS).map(k=>({k,r:simulate({...s,path:k,apps:USES_APPS[k]&&!s.apps?5:s.apps},NS,false)}));
  $('#swap').innerHTML=pr.map(({k,r})=>`<div class="pr${k===s.path?' cur':''}"><span>${PATHS[k].n}</span><div class="tr"><div class="rg" style="left:${r.p10}%;width:${r.p90-r.p10}%"></div><div class="bx" style="left:${r.p25}%;width:${Math.max(1,r.p75-r.p25)}%;background:var(--c${k===s.path?s.c:'3'})${k===s.path?'':';opacity:.45'}"></div></div><b>${Math.round(r.med)}</b></div>`).join('');
@@ -771,23 +837,23 @@ function renderSlow(){
 const ARCH=[['Best 5%',.95],['Good',.75],['Typical',.5],['Rough',.25],['Worst 5%',.05]];
 function idxAt(r,p){const{n,H}=r;const idx=[...Array(n).keys()].sort((a,b)=>r.vals[0][H*n+a]-r.vals[0][H*n+b]);return idx[Math.round(p*(n-1))]}
 function runIndex(r){if(arch==='rand'&&randIdx!=null)return randIdx;return idxAt(r,ARCH[arch][1])}
-const evHtml=ev=>ev.length?ev.map(e=>`<span class="${GOOD.test(e)?'good':BAD.test(e)?'bad':''}">${esc(e)}</span>`).join(''):'<i>A quiet year, so habits did the work</i>';
+const evHtml=ev=>ev.length?ev.map(e=>`<span class="${GOOD.test(e)?'good':BAD.test(e)?'bad':''}">${esc(trEv(e))}</span>`).join(''):'<i>A quiet year, so habits did the work</i>';
 function renderPoss(){
  const s=selSc(),r=RES[s.id];if(!r)return;const{n,H}=r;const i=runIndex(r);
- $('#ph').textContent=`Every future of "${s.name}", from best to worst`;
- $('#psub').textContent=`Pick a future to see what happened in it, year by year. These are real runs from the 1,000, chosen by where they finish.`;
+ $('#ph').textContent=L(`Every future of "${s.name}", from best to worst`,`"${nm(s)}" yolunun hər gələcəyi, ən yaxşıdan ən pisə`);
+ $('#psub').textContent=L(`Pick a future to see what happened in it, year by year. These are real runs from the 1,000, chosen by where they finish.`,`Nə baş verdiyini il-il görmək üçün bir gələcək seç. Bunlar 1000 gedişdən, harada bitdiyinə görə seçilmiş real gedişlərdir.`);
  $('#arch').innerHTML=ARCH.map((a,k)=>`<button data-a="${k}" class="${arch===k?'on':''}">${a[0]}<small>${Math.round(r.vals[0][H*n+idxAt(r,a[1])])}</small></button>`).join('')+`<button data-a="rand" class="${arch==='rand'?'on':''}">Roll a random one</button>`;
- $('#tl').innerHTML=r.runs[i].map((ev,y)=>`<div class="yr"><div class="y">${BASE+y+1}</div><div class="ev">${evHtml(ev)}</div><div class="ls">Life ${Math.round(r.vals[0][(y+1)*n+i])}</div></div>`).join('');
+ $('#tl').innerHTML=r.runs[i].map((ev,y)=>`<div class="yr"><div class="y">${BASE+y+1}</div><div class="ev">${evHtml(ev)}</div><div class="ls">${L('Life','Xal')} ${Math.round(r.vals[0][(y+1)*n+i])}</div></div>`).join('');
  const st=S.start;
- $('#endst').innerHTML=`<h3>In ${BASE+H}, compared with today</h3>`+DIMS.map((k,j)=>{const v=r.vals[j+1][H*n+i],s0=st[k],mx=k==='runway'?Math.max(24,v,s0):100,d=v-s0;
-  return`<div class="br"><span>${DN[k]}</span><div class="tr"><div class="fl" style="width:${v/mx*100}%;background:var(--c${s.c})"></div><div class="mk" style="left:${s0/mx*100}%" title="Today"></div></div><b>${k==='runway'?v.toFixed(0)+' mo':Math.round(v)} <span style="color:var(--mut);font-weight:400">${d>=0?'+':''}${k==='runway'?d.toFixed(0):Math.round(d)}</span></b></div>`}).join('')+`<p class="note">The black tick marks today.</p>`;
+ $('#endst').innerHTML=`<h3>${L(`In ${BASE+H}, compared with today`,`${BASE+H} ilində, bu günlə müqayisədə`)}</h3>`+DIMS.map((k,j)=>{const v=r.vals[j+1][H*n+i],s0=st[k],mx=k==='runway'?Math.max(24,v,s0):100,d=v-s0;
+  return`<div class="br"><span>${DN[k]}</span><div class="tr"><div class="fl" style="width:${v/mx*100}%;background:var(--c${s.c})"></div><div class="mk" style="left:${s0/mx*100}%" title="Today"></div></div><b>${k==='runway'?v.toFixed(0)+L(' mo',' ay'):Math.round(v)} <span style="color:var(--mut);font-weight:400">${d>=0?'+':''}${k==='runway'?d.toFixed(0):Math.round(d)}</span></b></div>`}).join('')+`<p class="note">The black tick marks today.</p>`;
  syncChat();
 }
 function renderPar(){
  const s=selSc(),r=RES[s.id],b=BASE_RES;if(!r||!b)return;const{n,H}=r,i=runIndex(r);
- $('#parsub').textContent=`The same run of luck, lived two ways: carrying on as you do today, and "${s.name}". Pick a different future above and both lanes follow.`;
- const lane=(t,c,res)=>`<div class="lane" style="border-top-color:var(--c${c})"><h3>${esc(t)}</h3><p class="tot">Life score ${Math.round(res.life0)} → <b style="color:var(--ink)">${Math.round(res.vals[0][H*n+i])}</b></p>${res.runs[i].map((ev,y)=>`<div class="yr"><div class="y">${BASE+y+1}</div><div class="ev">${evHtml(ev)}</div><div class="ls">${Math.round(res.vals[0][(y+1)*n+i])}</div></div>`).join('')}</div>`;
- $('#par').innerHTML=lane('Carrying on as today',3,b)+lane(s.name,s.c,r);
+ $('#parsub').textContent=L(`The same run of luck, lived two ways: carrying on as you do today, and "${s.name}". Pick a different future above and both lanes follow.`,`Eyni bəxt, iki cür yaşanır: bugünkü kimi davam etmək və "${nm(s)}". Yuxarıda başqa gələcək seçsən, hər iki zolaq onu izləyəcək.`);
+ const lane=(t,c,res)=>`<div class="lane" style="border-top-color:var(--c${c})"><h3>${esc(t)}</h3><p class="tot">${L('Life score','Həyat xalı')} ${Math.round(res.life0)} → <b style="color:var(--ink)">${Math.round(res.vals[0][H*n+i])}</b></p>${res.runs[i].map((ev,y)=>`<div class="yr"><div class="y">${BASE+y+1}</div><div class="ev">${evHtml(ev)}</div><div class="ls">${Math.round(res.vals[0][(y+1)*n+i])}</div></div>`).join('')}</div>`;
+ $('#par').innerHTML=lane('Carrying on as today',3,b)+lane(nm(s),s.c,r);
 }
 
 /* ---------- life in weeks ---------- */
@@ -807,7 +873,7 @@ function drawCal(){
  const ax=$('#calax');ax.innerHTML=[0,20,40,60,80].map(a=>`<span>${a}</span>`).join('');ax.style.width=w+'px';
  if(!by){$('#cstats').innerHTML='<li>Enter your birth year to fill in the weeks you have lived.</li>';return}
  const left=Math.max(0,LIFE_EXP*52-lived),hw=S.H*52,after=Math.max(0,LIFE_EXP-age-S.H);
- $('#cstats').innerHTML=`<li><b>${lived.toLocaleString()}</b>weeks lived</li><li><b>${left.toLocaleString()}</b>weeks left, if you reach about ${LIFE_EXP}</li><li><b>${left?Math.min(100,Math.round(hw/left*100)):0}%</b>of them fall in the ${S.H} year${S.H>1?'s':''} this simulator covers</li><li><b>${Math.round(after)}</b>years left after that, lived as the person this plan turns you into</li>`;
+ $('#cstats').innerHTML=L(`<li><b>${lived.toLocaleString()}</b>weeks lived</li><li><b>${left.toLocaleString()}</b>weeks left, if you reach about ${LIFE_EXP}</li><li><b>${left?Math.min(100,Math.round(hw/left*100)):0}%</b>of them fall in the ${S.H} year${S.H>1?'s':''} this simulator covers</li><li><b>${Math.round(after)}</b>years left after that, lived as the person this plan turns you into</li>`,`<li><b>${lived.toLocaleString(LOC())}</b>həftə yaşanıb</li><li><b>${left.toLocaleString(LOC())}</b>həftə qalıb, təxminən ${LIFE_EXP} yaşa çatsan</li><li><b>${left?Math.min(100,Math.round(hw/left*100)):0}%</b>qalan həftələrin simulyatorun əhatə etdiyi ${S.H} ilə düşür</li><li><b>${Math.round(after)}</b>il ondan sonra qalır və bu planın səni çevirdiyi insan kimi yaşanacaq</li>`);
 }
 
 /* ---------- events ---------- */
@@ -872,7 +938,7 @@ async function initDb(){
  c.use('sample').then(sm=>{if(!sm)return;SAMPLE=sm;$('#letterbox').hidden=false;$('#oracle').hidden=false;
   $('#cin').disabled=false;$('#csend').disabled=false;CHAT_KEY='';syncChat()}).catch(()=>{});
  c.use('tts').then(t=>{if(!t)return;TTS=t;$('#hear').hidden=false;$('#voicel').hidden=false;
-  t.onState(({state})=>{$('#hear').textContent=state==='speaking'||state==='paused'?'Stop':'Read it aloud'})}).catch(()=>{});
+  t.onState(({state})=>{TTS_ST=state;$('#hear').textContent=state==='speaking'||state==='paused'?tr('Stop'):tr('Read it aloud')})}).catch(()=>{});
  try{
   const db=await c.use('db'),u=await c.use('user');if(!db||!u){loaded=true;status('Saved in this browser');return}
   const id=await u.id();ref=db.collection('data/users/'+id).doc('futures');
@@ -901,7 +967,7 @@ $('#ask').addEventListener('click',()=>{
  const ask={letter:`You are writing as this person ${H} year${H>1?'s':''} in the future (it is now ${Y}), in one simulated version of their life. Write a short, honest letter (140 to 200 words) to your past self in ${BASE}. Warm but not sentimental, no clichés. Be specific to the facts, name what mattered and what it cost, end with one concrete thing to start this week. Plain text, no headings, sign off as "Future you".`,
   day:`Describe one ordinary weekday in ${Y} in this simulated version of the person's life, in second person, present tense, from waking to sleep (170 to 230 words). Make it concrete and sensory, consistent with the facts, honest about what is good and what is hard. Plain text, no headings.`,
   news:`Write the front page of a small personal newspaper dated December ${Y}, covering this simulated version of the person's life: a masthead line, one main headline with a two-sentence standfirst, then four short secondary headlines each with one sentence. Wry, specific to the facts, no invented celebrities. Plain text, one item per line.`}[$('#fmt').value];
- stream(`${ask}\n${WHO}\n\n${facts}`,$('#letter'));
+ stream(`${ask}${OUT()}\n${WHO}\n\n${facts}`,$('#letter'));
 });
 $('#oracle').addEventListener('click',()=>{
  const s=selSc(),r=RES[s.id];if(!r)return;const H=S.H,Y=BASE+H;
@@ -926,7 +992,7 @@ Write, in plain text with short labelled lines and no markdown symbols:
 2. Five concrete actions for the next 90 days, each with the reason from the numbers.
 3. One thing to stop doing.
 4. One uncomfortable truth these numbers show, said plainly.
-Under 320 words. Say once, briefly, that the model is rough.`;
+Under 320 words. Say once, briefly, that the model is rough.${OUT()}`;
  stream(prompt,$('#orout'));
 });
 
@@ -978,35 +1044,37 @@ function drawLives(){
 }
 function renderLegend(){
  const d=LV.d;if(!d)return;const cnt=[0,0,0,0,0];for(const f of d.fate)cnt[f]++;const n=d.n,p=v=>Math.round(v/n*100)+'%';
- $('#lh').textContent=`Your 1,000 lives on "${d.s.name}"`;
+ $('#lh').textContent=L(`Your 1,000 lives on "${d.s.name}"`,`"${nm(d.s)}" yolunda 1000 həyatın`);
  if(LV.mode==='fate'){
   $('#leg').innerHTML=FATES.map((f,g)=>cnt[g]?`<li><span class="dot" style="background:${f.c}"></span><span>${f.n}</span><b>${cnt[g]} · ${p(cnt[g])}</b></li>`:'').join('');
-  const parts=[];if(d.P.won)parts.push(`in ${cnt[0]} you break through and stay well`);
-  if(cnt[2])parts.push(`in ${cnt[2]} you burn out with nothing to show for it`);if(cnt[4])parts.push(`${cnt[4]} are quiet lives where nothing much happens`);
-  $('#lsub').textContent=`Each dot is one life you could live. ${parts.length?parts.join(', ').replace(/^./,c=>c.toUpperCase())+'.':''} Hover over any dot to read it, or tap it.`;
+  const parts=[];if(d.P.won)parts.push(L(`in ${cnt[0]} you break through and stay well`,`${cnt[0]} həyatda uğur qazanıb sağlam qalırsan`));
+  if(cnt[2])parts.push(L(`in ${cnt[2]} you burn out with nothing to show for it`,`${cnt[2]} həyatda heç nə qazanmadan tükənirsən`));if(cnt[4])parts.push(L(`${cnt[4]} are quiet lives where nothing much happens`,`${cnt[4]} həyat heç nə baş verməyən sakit illərdir`));
+  $('#lsub').textContent=L(`Each dot is one life you could live. ${parts.length?parts.join(', ').replace(/^./,c=>c.toUpperCase())+'.':''} Hover over any dot to read it, or tap it.`,`Hər nöqtə yaşaya biləcəyin bir həyatdır. ${parts.length?parts.join(', ')+'.':''} Oxumaq üçün istənilən nöqtənin üzərinə gəl və ya ona toxun.`);
  }else{
   const q=k=>Math.round(d.sorted[Math.floor(k*(n-1))]);
   $('#leg').innerHTML=`<li><span class="dot" style="background:var(--c1)"></span><span>Worst life</span><b>${Math.round(d.lo)}</b></li><li><span class="dot" style="background:var(--mut)"></span><span>Typical life</span><b>${q(.5)}</b></li><li><span class="dot" style="background:var(--c2)"></span><span>Best life</span><b>${Math.round(d.hi)}</b></li><li><span class="dot" style="background:var(--ink)"></span><span>Today</span><b>${Math.round(d.r.life0)}</b></li>`;
-  $('#lsub').textContent=`Sorted from your worst life on the left to your best on the right. ${d.sorted.filter(v=>v<d.r.life0).length} of the 1,000 end up below where you are today.`;
+  $('#lsub').textContent=L(`Sorted from your worst life on the left to your best on the right. ${d.sorted.filter(v=>v<d.r.life0).length} of the 1,000 end up below where you are today.`,`Solda ən pis, sağda ən yaxşı həyatın. 1000 həyatdan ${d.sorted.filter(v=>v<d.r.life0).length} dənəsi bugünkü vəziyyətindən aşağı bitir.`);
  }
  $('#lmode').querySelectorAll('button').forEach(b=>b.classList.toggle('on',b.dataset.l===LV.mode));
 }
 function lifeSummary(i){
  const d=LV.d,ev=[...new Set(d.r.runs[i].flat().map(e=>e.replace(/, back to the start$/,'')))];
  const rank=Math.round(d.sorted.filter(v=>v<d.score[i]).length/d.n*100);
- return{rank,score:Math.round(d.score[i]),ev,fate:FATES[d.fate[i]].n};
+ return{rank,score:Math.round(d.score[i]),ev:ev.map(trEv),fate:tr(FATES[d.fate[i]].n)};
 }
 function nearest(mx,my){const d=LV.d;if(!d)return-1;let b=-1,bd=(LV.s*.9)**2;for(let i=0;i<d.n;i++){const dx=LV.x[i]-mx,dy=LV.y[i]-my,q=dx*dx+dy*dy;if(q<bd){bd=q;b=i}}return b}
 function showPick(i){
  const s=lifeSummary(i),d=LV.d;LV.pick=i;drawLives();
- $('#pick').innerHTML=`<h3>You are life #${i+1}</h3><p>${esc(s.fate)}. It ends at a life score of <b>${s.score}</b>, better than ${s.rank}% of your 1,000 lives.</p><ol>${d.r.runs[i].map((ev,y)=>`<li>${BASE+y+1}: ${esc(ev.length?ev.join(', '):'quiet year')}</li>`).join('')}</ol><div class="row2"><button data-go="story">Read its story</button><button data-go="talk" class="dk">Talk to this you</button></div>`;
+ const vline=s.rank>=75?L('Lucky you.','Bəxtin gətirdi.'):s.rank<25?L("Ouch. Let's find out how to avoid this one.",'Ay-ay. Gəl bundan necə qaçacağını tapaq.'):'';
+ $('#pick').innerHTML=`<h3>${L(`You are life #${i+1}`,`Sən ${i+1} nömrəli həyatsan`)}</h3><p>${vline?`<b>${esc(vline)}</b> `:''}${esc(s.fate)}. ${L(`It ends at a life score of <b>${s.score}</b>, better than ${s.rank}% of your 1,000 lives.`,`Həyat xalı <b>${s.score}</b> ilə bitir, 1000 həyatının ${s.rank} faizindən yaxşıdır.`)}</p><ol>${d.r.runs[i].map((ev,y)=>`<li>${BASE+y+1}: ${esc(ev.length?ev.map(trEv).join(', '):L('quiet year','sakit il'))}</li>`).join('')}</ol><div class="row2"><button data-go="story">Read its story</button><button data-go="talk" class="dk">Talk to this you</button></div>`;
+ const pk=$('#pick');pk.classList.remove('shake');if(s.rank<25){void pk.offsetWidth;pk.classList.add('shake')}if(s.rank>=75)confetti();
 }
 function goLife(i,where){arch='rand';randIdx=i;$('#letter').textContent='';renderPoss();renderPar();
  const el=where==='talk'?$('#talk'):$('#ph');el.scrollIntoView({behavior:RM?'auto':'smooth',block:'start'});if(where==='talk')setTimeout(()=>$('#cin').focus(),400)}
 $('#lmode').addEventListener('click',e=>{const m=e.target.dataset.l;if(!m||m===LV.mode)return;LV.mode=m;layoutLives()});
 $('#lc').addEventListener('mousemove',e=>{const b=$('#lc').getBoundingClientRect(),mx=e.clientX-b.left,my=e.clientY-b.top,i=nearest(mx,my),tip=$('#tip');
  if(i!==LV.hi){LV.hi=i;drawLives()}if(i<0){tip.hidden=true;return}
- const s=lifeSummary(i);tip.textContent=`Life #${i+1}: score ${s.score}, better than ${s.rank}% of your lives. ${s.ev.length?s.ev.join(' · '):'Nothing dramatic happened.'}`;
+ const s=lifeSummary(i);tip.textContent=L(`Life #${i+1}: score ${s.score}, better than ${s.rank}% of your lives. ${s.ev.length?s.ev.join(' · '):'Nothing dramatic happened.'}`,`Həyat #${i+1}: xal ${s.score}, həyatlarının ${s.rank} faizindən yaxşı. ${s.ev.length?s.ev.join(' · '):'Dramatik heç nə olmadı.'}`);
  tip.hidden=false;const tw=tip.offsetWidth,th=tip.offsetHeight;tip.style.left=Math.min(b.width-tw-6,Math.max(6,mx+12))+'px';tip.style.top=(my+14+th>b.height?my-th-10:my+14)+'px'});
 $('#lc').addEventListener('mouseleave',()=>{$('#tip').hidden=true;LV.hi=-1;drawLives()});
 $('#lc').addEventListener('click',e=>{const b=$('#lc').getBoundingClientRect(),i=nearest(e.clientX-b.left,e.clientY-b.top);if(i>=0)showPick(i)});
@@ -1017,49 +1085,88 @@ $('#pick').addEventListener('click',e=>{const g=e.target.dataset.go;if(g&&LV.pic
 const ro3=new ResizeObserver(()=>{if(LV.d)layoutLives()});ro3.observe($('#lfig'));
 
 /* ---------- talk to your future self ---------- */
-let TTS=null,MSG=[],CHAT_KEY='',chatBusy=false,WAIT=0;
+let TTS=null,TTS_ST='',MSG=[],CHAT_KEY='',chatBusy=false,WAIT=0;
 function lifeFacts(s,r,i){const{n,H}=r;
  const years=r.runs[i].map((ev,y)=>`${BASE+y+1}: ${ev.length?ev.join('; '):'quiet year'} (life score ${Math.round(r.vals[0][(y+1)*n+i])})`).join('\n');
  const end=DIMS.map((k,j)=>`${DN[k]}: ${S.start[k]} -> ${Math.round(r.vals[j+1][H*n+i])}${k==='runway'?' months':'/100'}`).join('\n');
  return`Path and weekly habits: ${habitsText(s)}.\nWhat happened each year:\n${years}\nWhere things ended up (start -> end):\n${end}`}
 function addMsg(kind,text){const el=document.createElement('div');el.className='m '+kind;el.textContent=text;const box=$('#msgs');box.appendChild(el);box.scrollTop=box.scrollHeight;return el}
 function syncChat(){
- const s=selSc(),r=RES[s.id];if(!r||!r.runs)return;const i=runIndex(r),key=`${s.id}|${S.seed}|${S.H}|${i}`;
- $('#who').textContent=`You, in ${BASE+S.H}: life #${i+1} of "${s.name}", ending at a life score of ${Math.round(r.vals[0][S.H*r.n+i])}.`;
+ const s=selSc(),r=RES[s.id];if(!r||!r.runs)return;const i=runIndex(r),key=`${s.id}|${S.seed}|${S.H}|${i}|${LANG}`;
+ $('#who').textContent=L(`You, in ${BASE+S.H}: life #${i+1} of "${s.name}", ending at a life score of ${Math.round(r.vals[0][S.H*r.n+i])}.`,`${BASE+S.H} ilindəki sən: "${nm(s)}" yolunun ${i+1} nömrəli həyatı, həyat xalı ${Math.round(r.vals[0][S.H*r.n+i])} ilə bitir.`);
  if(key===CHAT_KEY)return;CHAT_KEY=key;MSG=[];
- if(!SAMPLE)return;$('#msgs').innerHTML='';addMsg('sys',`Connected to life #${i+1}. Say something to the ${BASE+S.H} version of you.`);
+ if(!SAMPLE)return;$('#msgs').innerHTML='';addMsg('sys',L(`Connected to life #${i+1}. Say something to the ${BASE+S.H} version of you.`,`${i+1} nömrəli həyata qoşuldun. ${BASE+S.H} ilindəki özünə nəsə yaz.`));
 }
 async function sendChat(text){
  text=text.trim();if(!SAMPLE||!text||chatBusy)return;const s=selSc(),r=RES[s.id];if(!r)return;const i=runIndex(r),Y=BASE+S.H;
  addMsg('me',text);$('#cin').value='';
- if(!MSG.length)MSG.push({role:'user',content:`You are role-playing the user's future self in ${Y}, living one specific simulated life (life #${i+1} of 1,000 in a Monte Carlo life simulation). Speak in first person as them, to your past self in ${BASE}. ${WHO} Your memories come only from the facts below; you may add small human details if they fit them. Be honest, warm, direct and a little dry, never preachy. Keep each reply under 110 words unless asked for more. If asked whether this is really the future, say once that you are one of a thousand simulated possibilities, then stay in character.\n\nFacts of this life:\n${lifeFacts(s,r,i)}\n\nYour past self says: ${text}`});
+ if(!MSG.length)MSG.push({role:'user',content:`You are role-playing the user's future self in ${Y}, living one specific simulated life (life #${i+1} of 1,000 in a Monte Carlo life simulation). Speak in first person as them, to your past self in ${BASE}. ${WHO} Your memories come only from the facts below; you may add small human details if they fit them. Be honest, warm, direct and a little dry, never preachy. Keep each reply under 110 words unless asked for more. If asked whether this is really the future, say once that you are one of a thousand simulated possibilities, then stay in character.${OUT()}\n\nFacts of this life:\n${lifeFacts(s,r,i)}\n\nYour past self says: ${text}`});
  else MSG.push({role:'user',content:text});
  const el=addMsg('fu','…');chatBusy=true;$('#csend').disabled=true;
  const msgs=MSG.length>13?[MSG[0],...MSG.slice(-12)]:MSG;
  try{const res=await SAMPLE(msgs,{cache:false,onText:({text})=>{el.textContent=text;$('#msgs').scrollTop=$('#msgs').scrollHeight}});
   el.textContent=res.text;MSG.push({role:'assistant',content:res.text});
-  if($('#voice').checked&&TTS)TTS.speak(res.text.slice(0,2000),{voice:'rounded'}).catch(()=>{})}
+  if($('#voice').checked&&TTS)TTS.speak(res.text.slice(0,2000),TOPT()).catch(()=>{})}
  catch(e){MSG.pop();el.textContent=e&&e.code==='rate_limited'?'Too many messages at once. Wait a minute and try again.':e&&e.code==='not_granted'?'Claude access was turned off for this page.':'The line to the future dropped. Try again.';el.className='m sys'}
  chatBusy=false;$('#csend').disabled=false;
 }
 $('#cform').addEventListener('submit',e=>{e.preventDefault();sendChat($('#cin').value)});
 $('#starters').addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;if(!SAMPLE){$('#cnote').scrollIntoView({block:'nearest'});return}sendChat(b.textContent)});
-$('#hear').addEventListener('click',()=>{if(!TTS)return;if($('#hear').textContent==='Stop'){TTS.stop();return}
- const t=$('#letter').textContent.trim();if(t)TTS.speak(t.slice(0,2000),{voice:'rounded'}).catch(e=>{if(e&&e.code==='not_granted')$('#hear').hidden=true})});
+$('#hear').addEventListener('click',()=>{if(!TTS)return;if(TTS_ST==='speaking'||TTS_ST==='paused'){TTS.stop();return}
+ const t=$('#letter').textContent.trim();if(t)TTS.speak(t.slice(0,2000),TOPT()).catch(e=>{if(e&&e.code==='not_granted')$('#hear').hidden=true})});
 
 /* ---------- the clock ---------- */
 const T0=Date.now();let clockMode='';
 function tick(){
  const el=$('#clock');if(!el)return;const by=+S.birth||0;
- if(!by){if(clockMode!=='none'){clockMode='none';el.innerHTML='<a href="#birth">Add your birth year</a> and this line starts counting the seconds of your life that are left.'}return}
- clockMode='on';const used=Math.floor((Date.now()-T0)/1000),u=used<60?`${used} s`:`${Math.floor(used/60)} min ${used%60} s`;
+ if(!by){if(clockMode!=='none'+LANG){clockMode='none'+LANG;el.innerHTML=L('<a href="#birth">Add your birth year</a> and this line starts counting the seconds of your life that are left.','<a href="#birth">Doğum ilini əlavə et</a>, bu sətir qalan ömrünün saniyələrini saymağa başlasın.')}return}
+ clockMode='on';const used=Math.floor((Date.now()-T0)/1000),u=used<60?`${used} ${L('s','san')}`:`${Math.floor(used/60)} ${L('min','dəq')} ${used%60} ${L('s','san')}`;
  const left=Math.max(0,Math.floor((new Date(by+LIFE_EXP,6,1)-Date.now())/1000));
- el.textContent=`About ${left.toLocaleString('en-US')} seconds of your life are left, if you reach ${LIFE_EXP}. This page has used ${u} of them.`+(WAIT>.05?` Not starting "${selSc().name}" costs about ${(WAIT/365).toFixed(3)} life points a day.`:'');
+ el.textContent=L(`About ${left.toLocaleString('en-US')} seconds of your life are left, if you reach ${LIFE_EXP}. This page has used ${u} of them.`,`Təxminən ${left.toLocaleString(LOC())} saniyə ömrün qalıb, əgər ${LIFE_EXP} yaşa çatsan. Bu səhifə onlardan ${u} istifadə edib.`)+(WAIT>.05?L(` Not starting "${nm(selSc())}" costs about ${(WAIT/365).toFixed(3)} life points a day.`,` "${nm(selSc())}" planına başlamamaq gündə təxminən ${(WAIT/365).toFixed(3)} həyat xalına başa gəlir.`):'');
 }
 setInterval(tick,1000);
 
-function renderAll(){renderTabs();renderCtrl();renderSettings();runAll();tick()}
-renderAll();initDb();
+
+/* ---------- quick start, views, language, fun ---------- */
+const FUN={stay:['Keep it safe','Təhlükəsiz qal'],remote:['Work from anywhere','İstənilən yerdən işlə'],freelance:['Be your own boss','Öz müdirin ol'],ai:['Ride the AI wave','Süni intellekt dalğasına qoşul'],product:['Build your own thing','Öz işini qur']};
+const PCOL={stay:3,remote:2,freelance:4,ai:0,product:1};
+let QP='ai',VIEW='simple',QS_DONE=false;
+try{VIEW=localStorage.getItem('futuresim.view')||'simple';QS_DONE=localStorage.getItem('futuresim.qs')==='done'}catch(e){}
+function renderQS(){
+ $('#pcards').innerHTML=Object.keys(PATHS).map(k=>`<button class="pc${k===QP?' on':''}" data-p="${k}" style="--pc:var(--c${PCOL[k]})"><b>${L(FUN[k][0],FUN[k][1])}</b><span>${tr(PATHS[k].n)}</span></button>`).join('');
+ $('#qhours').value=S.budget;$('#qho').textContent=S.budget;if(document.activeElement!==$('#qbirth'))$('#qbirth').value=S.birth||''}
+function renderChrome(){
+ document.documentElement.lang=LANG;document.body.classList.toggle('simple',VIEW==='simple');
+ $('#view').textContent=VIEW==='simple'?L('Show all tools','Bütün alətlər'):L('Simple view','Sadə görünüş');
+ document.querySelectorAll('[data-lang]').forEach(b=>b.classList.toggle('on',b.dataset.lang===LANG));
+ $('#qs').hidden=QS_DONE;renderQS()}
+function setLang(l){if(l===LANG)return;LANG=l;try{localStorage.setItem('futuresim.lang',l)}catch(e){}CHAT_KEY='';clockMode='';renderAll();trNode(document.body)}
+document.querySelector('.lng').addEventListener('click',e=>{const l=e.target.dataset.lang;if(l)setLang(l)});
+$('#view').addEventListener('click',()=>{VIEW=VIEW==='simple'?'full':'simple';try{localStorage.setItem('futuresim.view',VIEW)}catch(e){}renderChrome();drawCal()});
+$('#qsopen').addEventListener('click',()=>{QS_DONE=false;renderChrome();$('#qs').scrollIntoView({behavior:RM?'auto':'smooth'})});
+$('#qsx').addEventListener('click',()=>{QS_DONE=true;try{localStorage.setItem('futuresim.qs','done')}catch(e){}renderChrome()});
+$('#pcards').addEventListener('click',e=>{const b=e.target.closest('.pc');if(!b)return;QP=b.dataset.p;renderQS()});
+$('#qhours').addEventListener('input',e=>{$('#qho').textContent=e.target.value});
+$('#qgo').addEventListener('click',()=>{
+ const hrs=+$('#qhours').value,by=+$('#qbirth').value;S.budget=hrs;if(by>=1930&&by<=BASE)S.birth=by;
+ const train=Math.min(4,Math.max(2,Math.round(hrs/8))),people=Math.max(5,S.today.people);let rem=Math.max(0,hrs-train*1.5-people),learn=0,side=0,apps=0;
+ if(QP==='stay'){learn=rem*.6;side=rem*.4}else if(QP==='product'){side=Math.min(20,rem*.7);learn=rem*.3}else{apps=QP==='ai'?4:8;rem=Math.max(0,rem-apps*.5);learn=Math.min(15,rem)}
+ let sc=S.sc.find(x=>x.id==='mine');
+ if(!sc){const used=S.sc.map(x=>x.c);sc={id:'mine',c:[0,1,2,3,4].find(k=>!used.includes(k))??0,cmp:true};S.sc.push(sc)}
+ Object.assign(sc,{name:'My plan',path:QP,learn:Math.round(learn),train,side:Math.round(side),people,save:20,invest:60,apps,abroad:false});
+ S.sel='mine';arch=2;resetOut();QS_DONE=true;try{localStorage.setItem('futuresim.qs','done')}catch(e){}
+ renderAll();commit();$('#lives').scrollIntoView({behavior:RM?'auto':'smooth',block:'start'});setTimeout(()=>$('#spin').click(),RM?0:1400)});
+function confetti(){
+ if(RM)return;const cv=$('#fx'),W=cv.clientWidth,H=cv.clientHeight;if(!W||!H)return;const dpr=window.devicePixelRatio||1;
+ cv.width=W*dpr;cv.height=H*dpr;const ctx=cv.getContext('2d');ctx.setTransform(dpr,0,0,dpr,0,0);
+ const cols=[0,1,2,3,4].map(k=>`rgb(${rgbOf('var(--c'+k+')').join(',')})`),ox=LV.x?LV.x[LV.pick]:W/2,oy=LV.y?LV.y[LV.pick]:H/2,P=[];
+ for(let i=0;i<110;i++){const a=Math.random()*6.283,v=2+Math.random()*7;P.push({x:ox,y:oy,vx:Math.cos(a)*v,vy:Math.sin(a)*v-4,c:cols[i%5],s:4+Math.random()*5,r:Math.random()*6})}
+ const t0=performance.now();const f=now=>{const t=now-t0;ctx.clearRect(0,0,W,H);
+  for(const p of P){p.vy+=.22;p.x+=p.vx;p.y+=p.vy;p.r+=.2;ctx.save();ctx.translate(p.x,p.y);ctx.rotate(p.r);ctx.globalAlpha=Math.max(0,1-t/1500);ctx.fillStyle=p.c;ctx.fillRect(-p.s/2,-p.s/4,p.s,p.s/2);ctx.restore()}
+  if(t<1500)requestAnimationFrame(f);else ctx.clearRect(0,0,W,H)};requestAnimationFrame(f)}
+
+function renderAll(){renderTabs();renderCtrl();renderSettings();runAll();tick();renderChrome()}
+renderAll();trNode(document.body);initDb();
 }
 </script>
 </body>
